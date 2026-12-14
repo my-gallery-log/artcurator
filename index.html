@@ -724,6 +724,7 @@
         <div class="exhibition-detail-header">
           <button type="button" class="btn-secondary btn-sm" id="backToExhibitionsBtn">← 展示会一覧</button>
           <div style="display:flex;gap:6px;">
+            <button type="button" class="btn-primary btn-sm" id="registerAutoExhibitionBtn" style="display:none;">概要を登録</button>
             <button type="button" class="btn-soft btn-sm" id="editCurrentExhibitionBtn">編集</button>
             <button type="button" class="btn-danger btn-sm" id="deleteCurrentExhibitionBtn">削除</button>
           </div>
@@ -746,6 +747,7 @@
     <section id="view-exhibition-edit" class="view">
       <form id="exhibitionForm">
         <input type="hidden" id="exEditId" />
+        <input type="hidden" id="exSourceAutoName" />
         <div class="card">
           <h2 class="card-title" id="exFormTitle">展示会ノートの記録</h2>
 
@@ -762,6 +764,7 @@
           <div class="field">
             <label for="exNameInput">展示会名</label>
             <input type="text" id="exNameInput" placeholder="例：フォンタネージ――イタリアの光・心の風景" required />
+            <p id="exSyncHint" class="hint" style="display:none;color:var(--accent);"></p>
           </div>
 
           <div class="grid-2">
@@ -1654,8 +1657,7 @@
     let currentArtworks = [];
     let currentExhibitions = [];
     let currentModalArtworkId = null;
-    let currentDetailExhibitionId = null;
-    let currentDetailFilter = null;
+    let currentDetailExhibitionObj = null;
 
     const filterState = {
       visitedDate: "",
@@ -1675,6 +1677,14 @@
 
     function getItemCollection(item) {
       return (item.collection || item.museum || "").trim();
+    }
+
+    function parseExhibitionNameAndVenue(rawName = "") {
+      const m = String(rawName).trim().match(/^(.+?)[（(]([^（）()]+)[）)]$/);
+      if (m) {
+        return { cleanName: m[1].trim(), extractedVenue: m[2].trim() };
+      }
+      return { cleanName: String(rawName).trim(), extractedVenue: "" };
     }
 
     function populateFilterDropdowns() {
@@ -1820,6 +1830,7 @@
 
       await putArtwork(record);
       await refreshArtworks();
+      await refreshExhibitions();
       resetForm();
       switchView("view-list");
       showToast("作品を保存しました");
@@ -1923,20 +1934,23 @@
 
     function renderExhibitionsList() {
       const container = document.getElementById("exhibitionListContainer");
-      const savedExIds = new Set(currentExhibitions.map((e) => e.id));
 
-      // 保存済みの展示会ノートと、作品データにのみ存在する展示会名を統合
       const artOnlyExhibitions = [...new Set(currentArtworks.map(getItemExhibition).filter(Boolean))]
         .filter((name) => !currentExhibitions.some((e) => (e.name || "").trim() === name))
-        .map((name) => ({
-          id: `auto_ex_${name}`,
-          name,
-          venue: currentArtworks.find((a) => getItemExhibition(a) === name && getItemVenue(a))?.venue || "",
-          period: "",
-          visitedDate: currentArtworks.find((a) => getItemExhibition(a) === name && a.visitedDate)?.visitedDate || "",
-          overview: "",
-          isAutoFromArtworks: true,
-        }));
+        .map((name) => {
+          const sample = currentArtworks.find((a) => getItemExhibition(a) === name);
+          const parsed = parseExhibitionNameAndVenue(name);
+          return {
+            id: `auto_ex_${name}`,
+            name,
+            suggestedName: parsed.cleanName,
+            venue: getItemVenue(sample || {}) || parsed.extractedVenue,
+            period: "",
+            visitedDate: sample?.visitedDate || "",
+            overview: "",
+            isAutoFromArtworks: true,
+          };
+        });
 
       const combined = [...currentExhibitions, ...artOnlyExhibitions];
 
@@ -1959,6 +1973,7 @@
             ex.period ? `会期: ${ex.period}` : "",
             ex.visitedDate ? `鑑賞日: ${ex.visitedDate}` : "",
             `登録絵画: ${count}件`,
+            ex.isAutoFromArtworks ? "（概要未登録）" : "",
           ]
             .filter(Boolean)
             .join(" / ");
@@ -1988,15 +2003,16 @@
     }
 
     function openExhibitionDetail(exObj) {
-      currentDetailExhibitionId = exObj.isAutoFromArtworks ? null : exObj.id;
-      currentDetailFilter = { exhibitionName: (exObj.name || "").trim() };
+      currentDetailExhibitionObj = exObj;
 
       const exName = (exObj.name || "").trim();
       const venueName = (exObj.venue || "").trim();
+      const isAuto = Boolean(exObj.isAutoFromArtworks);
 
       document.getElementById("exDetailTitle").textContent = exName || "展示会詳細";
-      document.getElementById("editCurrentExhibitionBtn").style.display = exObj.isAutoFromArtworks ? "none" : "inline-block";
-      document.getElementById("deleteCurrentExhibitionBtn").style.display = exObj.isAutoFromArtworks ? "none" : "inline-block";
+      document.getElementById("registerAutoExhibitionBtn").style.display = isAuto ? "inline-block" : "none";
+      document.getElementById("editCurrentExhibitionBtn").style.display = isAuto ? "none" : "inline-block";
+      document.getElementById("deleteCurrentExhibitionBtn").style.display = isAuto ? "none" : "inline-block";
 
       const metaRows = [];
       if (venueName) {
@@ -2014,8 +2030,11 @@
       if (exObj.url) {
         metaRows.push(`<div><strong>参考URL：</strong><a href="${escapeHtml(exObj.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(exObj.url)}</a></div>`);
       }
+      if (isAuto) {
+        metaRows.push(`<div class="hint" style="margin-top:4px;">※ 絵画データから自動表示中です。右上の「概要を登録」から会期や解説を追加できます。</div>`);
+      }
       document.getElementById("exDetailMeta").innerHTML =
-        metaRows.join("") || `<div class="hint">概要ノート未登録（右上の「編集」から会期や解説を追加できます）</div>`;
+        metaRows.join("") || `<div class="hint">概要ノート未登録（右上のボタンから会期や解説を追加できます）</div>`;
 
       const sections = [];
       if (exObj.overview) {
@@ -2073,10 +2092,12 @@
           return;
         }
         const sampleArt = currentArtworks.find((a) => getItemExhibition(a) === cleanEx);
+        const parsed = parseExhibitionNameAndVenue(cleanEx);
         openExhibitionDetail({
           id: `auto_ex_${cleanEx}`,
           name: cleanEx,
-          venue: getItemVenue(sampleArt || {}),
+          suggestedName: parsed.cleanName,
+          venue: getItemVenue(sampleArt || {}) || parsed.extractedVenue,
           visitedDate: sampleArt?.visitedDate || "",
           overview: "",
           isAutoFromArtworks: true,
@@ -2084,7 +2105,6 @@
         return;
       }
 
-      // 「行った美術館」のみ指定された場合は一覧ページで美術館絞り込みを表示
       if (cleanVenue) {
         applyFilterPreset({ venue: cleanVenue });
         showToast(`「${cleanVenue}」で絞り込みました`);
@@ -2093,20 +2113,37 @@
 
     function openExhibitionEditor(exObj = null, preset = {}) {
       document.getElementById("exEditId").value = exObj?.id || "";
+      const sourceAutoName = preset.sourceAutoName || "";
+      document.getElementById("exSourceAutoName").value = sourceAutoName;
       document.getElementById("exCaptionOcrInput").value = "";
       selectedExCaptionFile = null;
       document.getElementById("exOcrStatus").textContent =
         "キャプションや音声ガイド書き起こしのスクショから下書きを作成できます。";
       document.getElementById("exFormTitle").textContent = exObj ? "展示会ノートの編集" : "展示会ノートの記録";
-      document.getElementById("exNameInput").value = exObj?.name ?? preset.name ?? "";
-      document.getElementById("exVenueInput").value = exObj?.venue ?? preset.venue ?? "";
+
+      const initialName = exObj?.name ?? preset.name ?? "";
+      const initialVenue = exObj?.venue ?? preset.venue ?? "";
+      const initialDate = exObj?.visitedDate ?? preset.visitedDate ?? "";
+
+      document.getElementById("exNameInput").value = initialName;
+      document.getElementById("exVenueInput").value = initialVenue;
       document.getElementById("exOrganizerInput").value = exObj?.organizer ?? "";
       document.getElementById("exPeriodInput").value = exObj?.period ?? "";
-      document.getElementById("exVisitedDateInput").value = exObj?.visitedDate ?? preset.visitedDate ?? "";
+      document.getElementById("exVisitedDateInput").value = initialDate;
       document.getElementById("exUrlInput").value = exObj?.url ?? "";
       document.getElementById("exOverviewInput").value = exObj?.overview ?? "";
       document.getElementById("exChaptersInput").value = exObj?.chapters ?? "";
       document.getElementById("exReflectionInput").value = exObj?.reflection ?? "";
+
+      const syncHintEl = document.getElementById("exSyncHint");
+      if (sourceAutoName) {
+        syncHintEl.style.display = "block";
+        syncHintEl.textContent = `※ 保存すると「${sourceAutoName}」に紐づく絵画の展示会名も自動的に揃います。`;
+      } else {
+        syncHintEl.style.display = "none";
+        syncHintEl.textContent = "";
+      }
+
       switchView("view-exhibition-edit");
     }
 
@@ -2116,19 +2153,28 @@
       switchView("view-exhibitions");
     });
 
+    document.getElementById("registerAutoExhibitionBtn").addEventListener("click", () => {
+      if (!currentDetailExhibitionObj) return;
+      const rawName = (currentDetailExhibitionObj.name || "").trim();
+      const parsed = parseExhibitionNameAndVenue(rawName);
+      openExhibitionEditor(null, {
+        sourceAutoName: rawName,
+        name: currentDetailExhibitionObj.suggestedName || parsed.cleanName || rawName,
+        venue: currentDetailExhibitionObj.venue || parsed.extractedVenue || "",
+        visitedDate: currentDetailExhibitionObj.visitedDate || "",
+      });
+    });
+
     document.getElementById("editCurrentExhibitionBtn").addEventListener("click", () => {
-      const ex = currentExhibitions.find((item) => item.id === currentDetailExhibitionId);
-      if (ex) {
-        openExhibitionEditor(ex);
-      } else if (currentDetailFilter?.exhibitionName) {
-        openExhibitionEditor(null, { name: currentDetailFilter.exhibitionName });
-      }
+      if (!currentDetailExhibitionObj || currentDetailExhibitionObj.isAutoFromArtworks) return;
+      const ex = currentExhibitions.find((item) => item.id === currentDetailExhibitionObj.id);
+      if (ex) openExhibitionEditor(ex);
     });
 
     document.getElementById("deleteCurrentExhibitionBtn").addEventListener("click", async () => {
-      if (!currentDetailExhibitionId) return;
+      if (!currentDetailExhibitionObj || currentDetailExhibitionObj.isAutoFromArtworks) return;
       if (!confirm("この展示会ノートを削除しますか？（登録済みの絵画データは削除されません）")) return;
-      await deleteExhibitionById(currentDetailExhibitionId);
+      await deleteExhibitionById(currentDetailExhibitionObj.id);
       await refreshExhibitions();
       switchView("view-exhibitions");
       showToast("展示会ノートを削除しました");
@@ -2196,13 +2242,15 @@
       const name = document.getElementById("exNameInput").value.trim();
       if (!name) return showToast("展示会名を入力してください");
 
+      const venue = document.getElementById("exVenueInput").value.trim();
       const existingId = document.getElementById("exEditId").value;
+      const sourceAutoName = document.getElementById("exSourceAutoName").value.trim();
       const existing = currentExhibitions.find((item) => item.id === existingId);
 
       const record = {
         id: existingId || `ex_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
         name,
-        venue: document.getElementById("exVenueInput").value.trim(),
+        venue,
         organizer: document.getElementById("exOrganizerInput").value.trim(),
         period: document.getElementById("exPeriodInput").value.trim(),
         visitedDate: document.getElementById("exVisitedDateInput").value.trim(),
@@ -2215,6 +2263,28 @@
       };
 
       await putExhibition(record);
+
+      // 自動表示からの登録で展示会名が整えられた場合、紐づく絵画データの展示会名・美術館名も揃える
+      const matchTargetName = sourceAutoName || (existing?.name || "").trim();
+      if (matchTargetName) {
+        let updatedCount = 0;
+        for (const art of currentArtworks) {
+          if (getItemExhibition(art) === matchTargetName) {
+            const nextVenue = venue || getItemVenue(art);
+            await putArtwork({
+              ...art,
+              exhibition: name,
+              venue: nextVenue,
+              updatedAt: Date.now(),
+            });
+            updatedCount++;
+          }
+        }
+        if (updatedCount > 0) {
+          await refreshArtworks();
+        }
+      }
+
       await refreshExhibitions();
       showToast("展示会ノートを保存しました");
       openExhibitionDetail(record);
@@ -2306,6 +2376,7 @@
       await deleteArtworkById(currentModalArtworkId);
       detailModal.classList.remove("open");
       await refreshArtworks();
+      await refreshExhibitions();
       showToast("削除しました");
     });
 
