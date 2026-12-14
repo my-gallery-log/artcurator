@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#1e2421" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="アートキュレーター" />
-  <title>アートキュレーター — 美術館ノート＆作品アーカイブ</title>
+  <meta name="apple-mobile-web-app-title" content="ArtCurator" />
+  <title>ArtCurator — 美術館ノート＆作品アーカイブ</title>
 
   <!-- Google Identity Services (Googleドライブ連携用) -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -82,8 +82,8 @@
 
     .brand-title {
       margin: 0;
-      font-size: 1.08rem;
-      letter-spacing: 0.03em;
+      font-size: 1.12rem;
+      letter-spacing: 0.02em;
       font-weight: 700;
     }
 
@@ -350,12 +350,12 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 5px;
+      gap: 6px;
     }
 
     .artwork-title {
       margin: 0;
-      font-size: 0.86rem;
+      font-size: 0.88rem;
       font-weight: 700;
       line-height: 1.35;
       display: -webkit-box;
@@ -364,14 +364,14 @@
       overflow: hidden;
     }
 
-    .artwork-meta {
-      font-size: 0.72rem;
+    .artwork-artist {
+      font-size: 0.74rem;
       color: var(--ink-muted);
       line-height: 1.35;
-      display: -webkit-box;
-      -webkit-line-clamp: 1;
-      -webkit-box-orient: vertical;
+      margin-top: 2px;
+      white-space: nowrap;
       overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .badge-row {
@@ -384,8 +384,8 @@
       display: inline-block;
       background: var(--surface-subtle);
       color: var(--ink-muted);
-      font-size: 0.66rem;
-      padding: 2px 6px;
+      font-size: 0.68rem;
+      padding: 2px 7px;
       border-radius: 999px;
       max-width: 100%;
       white-space: nowrap;
@@ -580,7 +580,7 @@
 <body>
   <header>
     <button type="button" class="brand-btn" id="headerHomeBtn" aria-label="一覧ページへ戻る">
-      <span class="brand-title">アートキュレーター</span>
+      <span class="brand-title">ArtCurator</span>
       <span class="brand-sub">作品アーカイブ</span>
     </button>
     <div class="header-actions">
@@ -1608,7 +1608,6 @@
       listEl.innerHTML = filtered
         .map((a) => {
           const ex = getItemExhibition(a);
-          const col = getItemCollection(a);
           return `
             <article class="artwork-card" data-id="${escapeHtml(a.id)}">
               <div class="artwork-thumb">
@@ -1621,14 +1620,10 @@
               <div class="artwork-body">
                 <div>
                   <h3 class="artwork-title">${escapeHtml(a.title)}</h3>
-                  <div class="artwork-meta">
-                    ${escapeHtml(a.artist || "画家未記録")}${a.year ? `（${escapeHtml(a.year)}）` : ""}
-                  </div>
+                  <div class="artwork-artist">${escapeHtml(a.artist || "画家未記録")}</div>
                 </div>
                 <div class="badge-row">
-                  ${a.visitedDate ? `<span class="badge">${escapeHtml(a.visitedDate)}</span>` : ""}
                   ${ex ? `<span class="badge">${escapeHtml(ex)}</span>` : ""}
-                  ${col ? `<span class="badge">${escapeHtml(col)}</span>` : ""}
                 </div>
               </div>
             </article>
