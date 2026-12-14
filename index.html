@@ -114,6 +114,7 @@
       padding: 16px;
       margin-bottom: 16px;
       box-shadow: var(--shadow);
+      overflow-x: hidden;
     }
 
     .card-title {
@@ -460,14 +461,32 @@
       font-size: 1.18rem;
       font-weight: 700;
       line-height: 1.4;
+      overflow-wrap: anywhere;
+      word-break: break-word;
     }
 
     .exhibition-meta-list {
       font-size: 0.82rem;
       color: var(--ink-muted);
-      display: grid;
-      gap: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
       margin-bottom: 12px;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .exhibition-meta-list > div {
+      min-width: 0;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    .exhibition-meta-list a {
+      color: var(--accent);
+      overflow-wrap: anywhere;
+      word-break: break-all;
     }
 
     .exhibition-section-block {
@@ -487,6 +506,8 @@
       white-space: pre-wrap;
       font-size: 0.88rem;
       margin: 0;
+      overflow-wrap: anywhere;
+      word-break: break-word;
     }
 
     /* 左下に配置する大きめの「◯に＋」ボタン */
