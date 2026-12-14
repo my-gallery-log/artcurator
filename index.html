@@ -1,0 +1,1387 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1e2421" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ArtCurator" />
+  <title>ArtCurator — 美術館ノート＆作品アーカイブ</title>
+
+  <!-- Google Identity Services (Googleドライブ連携用) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <!-- ブラウザ内OCR (解説パネル文字起こし用) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
+
+  <style>
+    :root {
+      --bg: #f5f3ef;
+      --surface: #ffffff;
+      --surface-subtle: #ece9e2;
+      --ink: #1d211f;
+      --ink-muted: #5f6662;
+      --accent: #2c473e;
+      --accent-ink: #ffffff;
+      --accent-soft: #e3ebe7;
+      --danger: #9e2a2b;
+      --border: #ddd8ce;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 6px 24px rgba(29, 33, 31, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+      padding-bottom: calc(84px + env(safe-area-inset-bottom));
+    }
+
+    /* ヘッダー */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(245, 243, 239, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      letter-spacing: 0.04em;
+      font-weight: 700;
+    }
+
+    .brand span {
+      font-size: 0.75rem;
+      color: var(--ink-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* コンテナ */
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .view {
+      display: none;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    /* カード */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .hint {
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+      margin: 6px 0 0;
+    }
+
+    /* ボタン */
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: transform 0.08s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .btn-secondary {
+      background: var(--surface-subtle);
+      color: var(--ink);
+    }
+
+    .btn-soft {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .btn-danger {
+      background: #fbeaea;
+      color: var(--danger);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.8rem;
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    /* フォーム */
+    .field {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    textarea,
+    select {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.95rem;
+    }
+
+    textarea {
+      min-height: 110px;
+      resize: vertical;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 540px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* 検索・フィルター */
+    .search-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    /* 作品一覧 */
+    .artwork-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .artwork-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+    }
+
+    .artwork-thumb {
+      aspect-ratio: 4 / 3;
+      background: var(--surface-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .artwork-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .artwork-body {
+      padding: 12px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .artwork-title {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 700;
+    }
+
+    .artwork-meta {
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--surface-subtle);
+      color: var(--ink-muted);
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    /* キャンバス補正エリア */
+    .canvas-box {
+      background: #181b19;
+      border-radius: var(--radius-md);
+      padding: 10px;
+      margin-top: 10px;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 200px;
+    }
+
+    canvas {
+      max-width: 100%;
+      max-height: 360px;
+      border-radius: 6px;
+      display: block;
+    }
+
+    .slider-group {
+      margin-top: 12px;
+    }
+
+    .slider-row {
+      margin-bottom: 10px;
+    }
+
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      margin-bottom: 4px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    /* モーダル（詳細表示） */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      max-width: 640px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    .modal img {
+      width: 100%;
+      max-height: 340px;
+      object-fit: contain;
+      background: var(--surface-subtle);
+      border-radius: var(--radius-md);
+      margin-bottom: 14px;
+    }
+
+    /* ボトムナビゲーション */
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .nav-btn {
+      background: transparent;
+      color: var(--ink-muted);
+      border-radius: 0;
+      padding: 10px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 0.75rem;
+    }
+
+    .nav-btn.active {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    /* トースト通知 */
+    .toast {
+      position: fixed;
+      bottom: calc(76px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--ink);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 60;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--ink-muted);
+    }
+
+    .status-box {
+      background: var(--surface-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+      margin-top: 10px;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>ArtCurator</h1>
+      <span>作品アーカイブ</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn-primary btn-sm" id="headerAddBtn">＋ 記録する</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. コレクション一覧ビュー -->
+    <section id="view-list" class="view active">
+      <div class="search-bar">
+        <input type="text" id="searchInput" placeholder="作品名・作家・美術館・解説で検索..." />
+        <button class="btn-secondary btn-sm" id="clearSearchBtn">クリア</button>
+      </div>
+
+      <div id="artworkList" class="artwork-grid"></div>
+      <div id="emptyState" class="empty-state" style="display:none;">
+        <p>まだ記録された絵画がありません。</p>
+        <button class="btn-primary" id="emptyAddBtn">最初の1枚を記録する</button>
+      </div>
+    </section>
+
+    <!-- 2. 記録・編集ビュー -->
+    <section id="view-edit" class="view">
+      <form id="artworkForm">
+        <input type="hidden" id="editId" />
+
+        <!-- 絵画写真の読み込み＆補正 -->
+        <div class="card">
+          <h2 class="card-title">1. 絵画写真（額縁除外・傾き・色味補正）</h2>
+          <div class="field">
+            <label for="paintingInput">撮影した絵画写真を選択・撮影</label>
+            <input type="file" id="paintingInput" accept="image/*" capture="environment" />
+            <p class="hint">額縁を外側へはみ出すように「余白カット（ズーム）」でトリミングし、傾きや色味を調整できます。</p>
+          </div>
+
+          <div class="canvas-box">
+            <canvas id="editCanvas"></canvas>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn-soft btn-sm" id="autoCropFrameBtn">額縁カット目安を適用</button>
+            <button type="button" class="btn-secondary btn-sm" id="autoColorBtn">色味・明るさ自動補正</button>
+            <button type="button" class="btn-secondary btn-sm" id="resetAdjustBtn">補正リセット</button>
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-row">
+              <div class="slider-label">
+                <span>額縁カット（拡大率）</span>
+                <span id="zoomVal">1.15x</span>
+              </div>
+              <input type="range" id="zoomRange" min="1" max="1.8" step="0.01" value="1.15" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-label">
+                <span>傾き補正</span>
+                <span id="angleVal">0.0°</span>
+              </div>
+              <input type="range" id="angleRange" min="-15" max="15" step="0.1" value="0" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-label">
+                <span>明るさ</span>
+                <span id="brightnessVal">100%</span>
+              </div>
+              <input type="range" id="brightnessRange" min="70" max="140" step="1" value="100" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-label">
+                <span>コントラスト・色味</span>
+                <span id="contrastVal">105%</span>
+              </div>
+              <input type="range" id="contrastRange" min="75" max="145" step="1" value="105" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 周辺情報（解説パネルOCR・AI/自動補完） -->
+        <div class="card">
+          <h2 class="card-title">2. 周辺情報（解説パネルOCR / 自動補完）</h2>
+
+          <div class="field">
+            <label for="captionPhotoInput">一緒に撮影した解説パネル・キャプション写真（任意）</label>
+            <input type="file" id="captionPhotoInput" accept="image/*" capture="environment" />
+            <div class="btn-row">
+              <button type="button" class="btn-soft btn-sm" id="runOcrBtn">写真から文字起こし（OCR）</button>
+              <button type="button" class="btn-secondary btn-sm" id="autoFillMetaBtn">作品名・作家から情報補完</button>
+            </div>
+            <div id="ocrStatus" class="hint">解説パネルの写真を選ぶと、文字起こしして下の欄に反映できます。</div>
+          </div>
+
+          <div class="field">
+            <label for="titleInput">作品名</label>
+            <input type="text" id="titleInput" placeholder="例：睡蓮" required />
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="artistInput">作者</label>
+              <input type="text" id="artistInput" placeholder="例：クロード・モネ" />
+            </div>
+            <div class="field">
+              <label for="yearInput">制作年</label>
+              <input type="text" id="yearInput" placeholder="例：1916年頃" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="mediumInput">画材・技法</label>
+              <input type="text" id="mediumInput" placeholder="例：油彩・キャンバス" />
+            </div>
+            <div class="field">
+              <label for="museumInput">鑑賞した美術館・展覧会</label>
+              <input type="text" id="museumInput" placeholder="例：国立西洋美術館" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="noteInput">解説・感想メモ</label>
+            <textarea id="noteInput" placeholder="解説パネルの文字起こしや、作品の解説・自分のメモを記録できます。"></textarea>
+          </div>
+
+          <div class="btn-row">
+            <button type="submit" class="btn-primary btn-block" id="saveArtworkBtn">端末に保存する</button>
+            <button type="button" class="btn-secondary btn-block" id="cancelEditBtn">キャンセル</button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- 3. バックアップ・設定ビュー -->
+    <section id="view-backup" class="view">
+      <!-- JSONバックアップ -->
+      <div class="card">
+        <h2 class="card-title">端末バックアップ（JSONファイル）</h2>
+        <p class="hint">
+          ブラウザのキャッシュ削除や機種変更に備えて、全作品データと画像を1つのJSONファイルとして保存・復元できます。
+        </p>
+        <div class="btn-row">
+          <button type="button" class="btn-primary" id="exportJsonBtn">JSONを書き出す</button>
+          <label class="btn-secondary" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+            JSONを読み込む
+            <input type="file" id="importJsonInput" accept="application/json,.json" style="display:none;" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Googleドライブ連携 -->
+      <div class="card">
+        <h2 class="card-title">Googleドライブ連携バックアップ</h2>
+        <p class="hint">
+          Google Cloud で発行した「OAuth クライアント ID」を設定すると、自分のGoogleドライブ（<code>artcurator-backup.json</code>）へ直接保存・復元できます。
+        </p>
+
+        <div class="field" style="margin-top:10px;">
+          <label for="googleClientIdInput">OAuth クライアント ID</label>
+          <input
+            type="text"
+            id="googleClientIdInput"
+            placeholder="例：1234567890-xxxx.apps.googleusercontent.com"
+          />
+          <div class="btn-row">
+            <button type="button" class="btn-soft btn-sm" id="saveClientIdBtn">クライアントIDを保存</button>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn-primary" id="gdriveBackupBtn">Googleドライブに保存</button>
+          <button type="button" class="btn-secondary" id="gdriveRestoreBtn">Googleドライブから復元</button>
+        </div>
+
+        <div id="gdriveStatus" class="status-box">状態：未実行</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 詳細表示モーダル -->
+  <div id="detailModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h2 id="modalTitle" style="margin:0;font-size:1.15rem;"></h2>
+        <button type="button" class="btn-secondary btn-sm" id="closeModalBtn">閉じる</button>
+      </div>
+      <img id="modalImage" alt="作品画像" />
+      <p id="modalMeta" class="hint" style="margin-bottom:10px;"></p>
+      <div id="modalNote" style="white-space:pre-wrap;font-size:0.92rem;margin-bottom:16px;"></div>
+      <div class="btn-row">
+        <button type="button" class="btn-soft" id="modalEditBtn">編集する</button>
+        <button type="button" class="btn-danger" id="modalDeleteBtn">削除する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ボトムナビゲーション -->
+  <nav class="bottom-nav">
+    <button type="button" class="nav-btn active" data-view="view-list" id="navListBtn">
+      <span>一覧</span>
+    </button>
+    <button type="button" class="nav-btn" data-view="view-edit" id="navEditBtn">
+      <span>記録・補正</span>
+    </button>
+    <button type="button" class="nav-btn" data-view="view-backup" id="navBackupBtn">
+      <span>バックアップ</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // =========================================================
+    // 1. IndexedDB データベース管理
+    // =========================================================
+    const DB_NAME = "ArtCuratorDB";
+    const DB_VERSION = 1;
+    const STORE_ARTWORKS = "artworks";
+    const STORE_SETTINGS = "settings";
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_ARTWORKS)) {
+            db.createObjectStore(STORE_ARTWORKS, { keyPath: "id" });
+          }
+          if (!db.objectStoreNames.contains(STORE_SETTINGS)) {
+            db.createObjectStore(STORE_SETTINGS, { keyPath: "key" });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function getAllArtworks() {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_ARTWORKS, "readonly");
+        const req = tx.objectStore(STORE_ARTWORKS).getAll();
+        req.onsuccess = () => {
+          const items = req.result || [];
+          items.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+          resolve(items);
+        };
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function putArtwork(item) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_ARTWORKS, "readwrite");
+        tx.objectStore(STORE_ARTWORKS).put(item);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function deleteArtworkById(id) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_ARTWORKS, "readwrite");
+        tx.objectStore(STORE_ARTWORKS).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function getSetting(key) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_SETTINGS, "readonly");
+        const req = tx.objectStore(STORE_SETTINGS).get(key);
+        req.onsuccess = () => resolve(req.result ? req.result.value : null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function setSetting(key, value) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_SETTINGS, "readwrite");
+        tx.objectStore(STORE_SETTINGS).put({ key, value });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    // =========================================================
+    // 2. UI ヘルパー & 画面切り替え
+    // =========================================================
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => toast.classList.remove("show"), 2600);
+    }
+
+    function switchView(viewId) {
+      document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+      document.getElementById(viewId).classList.add("active");
+
+      document.querySelectorAll(".nav-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.view === viewId);
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function escapeHtml(str = "") {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // =========================================================
+    // 3. 絵画写真の補正（額縁カット・傾き・色味）
+    // =========================================================
+    const editCanvas = document.getElementById("editCanvas");
+    const editCtx = editCanvas.getContext("2d");
+
+    const zoomRange = document.getElementById("zoomRange");
+    const angleRange = document.getElementById("angleRange");
+    const brightnessRange = document.getElementById("brightnessRange");
+    const contrastRange = document.getElementById("contrastRange");
+
+    let sourceImage = new Image();
+    let hasSourceImage = false;
+
+    function updateSliderLabels() {
+      document.getElementById("zoomVal").textContent = `${Number(zoomRange.value).toFixed(2)}x`;
+      document.getElementById("angleVal").textContent = `${Number(angleRange.value).toFixed(1)}°`;
+      document.getElementById("brightnessVal").textContent = `${brightnessRange.value}%`;
+      document.getElementById("contrastVal").textContent = `${contrastRange.value}%`;
+    }
+
+    function renderEditedCanvas() {
+      updateSliderLabels();
+      if (!hasSourceImage) {
+        editCanvas.width = 400;
+        editCanvas.height = 260;
+        editCtx.fillStyle = "#262b28";
+        editCtx.fillRect(0, 0, editCanvas.width, editCanvas.height);
+        editCtx.fillStyle = "#b8c0bc";
+        editCtx.font = "14px sans-serif";
+        editCtx.textAlign = "center";
+        editCtx.fillText("絵画写真を選択すると補正プレビューが表示されます", 200, 135);
+        return;
+      }
+
+      // 出力解像度の上限（スマホ保存・バックアップ軽量化のため長辺1200px目安）
+      const maxDim = 1200;
+      const ratio = Math.min(1, maxDim / Math.max(sourceImage.width, sourceImage.height));
+      const baseW = Math.max(1, Math.round(sourceImage.width * ratio));
+      const baseH = Math.max(1, Math.round(sourceImage.height * ratio));
+
+      editCanvas.width = baseW;
+      editCanvas.height = baseH;
+
+      const zoom = Number(zoomRange.value);
+      const angleRad = (Number(angleRange.value) * Math.PI) / 180;
+      const bright = Number(brightnessRange.value);
+      const contrast = Number(contrastRange.value);
+
+      editCtx.save();
+      editCtx.clearRect(0, 0, baseW, baseH);
+      editCtx.filter = `brightness(${bright}%) contrast(${contrast}%) saturate(108%)`;
+      editCtx.translate(baseW / 2, baseH / 2);
+      editCtx.rotate(angleRad);
+      editCtx.scale(zoom, zoom);
+      editCtx.drawImage(sourceImage, -baseW / 2, -baseH / 2, baseW, baseH);
+      editCtx.restore();
+    }
+
+    function loadImageToCanvas(dataUrl, preset = {}) {
+      zoomRange.value = preset.zoom ?? 1.15;
+      angleRange.value = preset.angle ?? 0;
+      brightnessRange.value = preset.brightness ?? 100;
+      contrastRange.value = preset.contrast ?? 105;
+
+      if (!dataUrl) {
+        hasSourceImage = false;
+        renderEditedCanvas();
+        return;
+      }
+
+      sourceImage = new Image();
+      sourceImage.onload = () => {
+        hasSourceImage = true;
+        renderEditedCanvas();
+      };
+      sourceImage.src = dataUrl;
+    }
+
+    document.getElementById("paintingInput").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        loadImageToCanvas(ev.target.result, { zoom: 1.15, angle: 0, brightness: 100, contrast: 105 });
+        showToast("絵画写真を読み込みました");
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("autoCropFrameBtn").addEventListener("click", () => {
+      if (!hasSourceImage) return showToast("先に絵画写真を選択してください");
+      zoomRange.value = 1.24;
+      renderEditedCanvas();
+      showToast("額縁カット（1.24x）を適用しました");
+    });
+
+    document.getElementById("autoColorBtn").addEventListener("click", () => {
+      if (!hasSourceImage) return showToast("先に絵画写真を選択してください");
+      brightnessRange.value = 106;
+      contrastRange.value = 114;
+      renderEditedCanvas();
+      showToast("照明の色味・明るさを自動補正しました");
+    });
+
+    document.getElementById("resetAdjustBtn").addEventListener("click", () => {
+      zoomRange.value = 1.0;
+      angleRange.value = 0;
+      brightnessRange.value = 100;
+      contrastRange.value = 100;
+      renderEditedCanvas();
+      showToast("補正をリセットしました");
+    });
+
+    [zoomRange, angleRange, brightnessRange, contrastRange].forEach((el) => {
+      el.addEventListener("input", renderEditedCanvas);
+    });
+
+    // =========================================================
+    // 4. 解説パネルOCR＆簡易情報補完
+    // =========================================================
+    let selectedCaptionFile = null;
+
+    document.getElementById("captionPhotoInput").addEventListener("change", (e) => {
+      selectedCaptionFile = e.target.files?.[0] || null;
+      if (selectedCaptionFile) {
+        document.getElementById("ocrStatus").textContent =
+          `選択中: ${selectedCaptionFile.name}（「写真から文字起こし」を押してください）`;
+      }
+    });
+
+    document.getElementById("runOcrBtn").addEventListener("click", async () => {
+      if (!selectedCaptionFile) {
+        return showToast("解説パネルの写真を選択してください");
+      }
+      if (!window.Tesseract) {
+        return showToast("OCRライブラリの読み込み中です。少し待ってから再度お試しください");
+      }
+
+      const statusEl = document.getElementById("ocrStatus");
+      statusEl.textContent = "文字起こしを実行中...（初回は言語データの読込に少し時間がかかります）";
+
+      try {
+        const { data } = await window.Tesseract.recognize(selectedCaptionFile, "jpn+eng");
+        const cleanText = (data.text || "").trim();
+        if (!cleanText) {
+          statusEl.textContent = "文字を検出できませんでした。手入力でも記録できます。";
+          return;
+        }
+        const noteInput = document.getElementById("noteInput");
+        noteInput.value = noteInput.value
+          ? `${noteInput.value}\n\n【解説パネルOCR】\n${cleanText}`
+          : cleanText;
+        statusEl.textContent = "文字起こしを解説欄に反映しました。必要に応じて整えてください。";
+        showToast("文字起こしが完了しました");
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = "文字起こしに失敗しました。通信環境を確認してください。";
+        showToast("OCRエラーが発生しました");
+      }
+    });
+
+    document.getElementById("autoFillMetaBtn").addEventListener("click", () => {
+      const title = document.getElementById("titleInput").value.trim();
+      const artist = document.getElementById("artistInput").value.trim();
+      const yearInput = document.getElementById("yearInput");
+      const mediumInput = document.getElementById("mediumInput");
+      const noteInput = document.getElementById("noteInput");
+
+      if (!title && !artist) {
+        return showToast("作品名または作者を入力してください");
+      }
+
+      // 基本の補完テンプレート（空欄のみ補完）
+      if (!mediumInput.value.trim()) {
+        mediumInput.value = "油彩・キャンバス";
+      }
+      if (!yearInput.value.trim()) {
+        yearInput.value = "制作年要確認";
+      }
+      if (!noteInput.value.trim()) {
+        noteInput.value = `${artist ? artist + "による" : ""}「${title || "無題"}」の記録。構図や色彩の印象、展示空間での見え方をメモ。`;
+      }
+      showToast("空欄の項目に下書き情報を補完しました");
+    });
+
+    // =========================================================
+    // 5. 作品データの保存・一覧表示・詳細モーダル
+    // =========================================================
+    let currentArtworks = [];
+    let currentModalArtworkId = null;
+
+    function resetForm() {
+      document.getElementById("editId").value = "";
+      document.getElementById("paintingInput").value = "";
+      document.getElementById("captionPhotoInput").value = "";
+      selectedCaptionFile = null;
+      document.getElementById("ocrStatus").textContent =
+        "解説パネルの写真を選ぶと、文字起こしして下の欄に反映できます。";
+      document.getElementById("titleInput").value = "";
+      document.getElementById("artistInput").value = "";
+      document.getElementById("yearInput").value = "";
+      document.getElementById("mediumInput").value = "";
+      document.getElementById("museumInput").value = "";
+      document.getElementById("noteInput").value = "";
+      loadImageToCanvas(null);
+    }
+
+    function openArtworkForEdit(artwork) {
+      resetForm();
+      document.getElementById("editId").value = artwork.id;
+      document.getElementById("titleInput").value = artwork.title || "";
+      document.getElementById("artistInput").value = artwork.artist || "";
+      document.getElementById("yearInput").value = artwork.year || "";
+      document.getElementById("mediumInput").value = artwork.medium || "";
+      document.getElementById("museumInput").value = artwork.museum || "";
+      document.getElementById("noteInput").value = artwork.note || "";
+
+      loadImageToCanvas(artwork.imageData || null, artwork.adjustments || {});
+      switchView("view-edit");
+    }
+
+    document.getElementById("artworkForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = document.getElementById("titleInput").value.trim();
+      if (!title) return showToast("作品名を入力してください");
+
+      const existingId = document.getElementById("editId").value;
+      const existing = currentArtworks.find((a) => a.id === existingId);
+
+      const imageData = hasSourceImage
+        ? editCanvas.toDataURL("image/jpeg", 0.85)
+        : (existing?.imageData || "");
+
+      const record = {
+        id: existingId || `art_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        title,
+        artist: document.getElementById("artistInput").value.trim(),
+        year: document.getElementById("yearInput").value.trim(),
+        medium: document.getElementById("mediumInput").value.trim(),
+        museum: document.getElementById("museumInput").value.trim(),
+        note: document.getElementById("noteInput").value.trim(),
+        imageData,
+        adjustments: {
+          zoom: Number(zoomRange.value),
+          angle: Number(angleRange.value),
+          brightness: Number(brightnessRange.value),
+          contrast: Number(contrastRange.value),
+        },
+        createdAt: existing?.createdAt || Date.now(),
+        updatedAt: Date.now(),
+      };
+
+      await putArtwork(record);
+      await refreshArtworks();
+      resetForm();
+      switchView("view-list");
+      showToast("作品を保存しました");
+    });
+
+    function renderArtworksList(filterText = "") {
+      const q = filterText.trim().toLowerCase();
+      const filtered = q
+        ? currentArtworks.filter((a) =>
+            [a.title, a.artist, a.year, a.medium, a.museum, a.note]
+              .filter(Boolean)
+              .some((v) => v.toLowerCase().includes(q))
+          )
+        : currentArtworks;
+
+      const listEl = document.getElementById("artworkList");
+      const emptyEl = document.getElementById("emptyState");
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = "";
+        emptyEl.style.display = currentArtworks.length === 0 ? "block" : "none";
+        if (currentArtworks.length > 0) {
+          listEl.innerHTML = `<p class="hint">「${escapeHtml(filterText)}」に一致する作品はありません。</p>`;
+        }
+        return;
+      }
+
+      emptyEl.style.display = "none";
+      listEl.innerHTML = filtered
+        .map(
+          (a) => `
+          <article class="artwork-card" data-id="${escapeHtml(a.id)}">
+            <div class="artwork-thumb">
+              ${
+                a.imageData
+                  ? `<img src="${a.imageData}" alt="${escapeHtml(a.title)}" loading="lazy" />`
+                  : `<span class="hint">画像なし</span>`
+              }
+            </div>
+            <div class="artwork-body">
+              <div>
+                <h3 class="artwork-title">${escapeHtml(a.title)}</h3>
+                <div class="artwork-meta">
+                  ${escapeHtml(a.artist || "作者未記録")}${a.year ? `（${escapeHtml(a.year)}）` : ""}
+                </div>
+              </div>
+              <div>
+                ${a.museum ? `<span class="badge">${escapeHtml(a.museum)}</span>` : ""}
+              </div>
+            </div>
+          </article>
+        `
+        )
+        .join("");
+
+      listEl.querySelectorAll(".artwork-card").forEach((card) => {
+        card.addEventListener("click", () => openDetailModal(card.dataset.id));
+      });
+    }
+
+    async function refreshArtworks() {
+      currentArtworks = await getAllArtworks();
+      renderArtworksList(document.getElementById("searchInput").value);
+    }
+
+    // モーダル操作
+    const detailModal = document.getElementById("detailModal");
+    function openDetailModal(id) {
+      const art = currentArtworks.find((a) => a.id === id);
+      if (!art) return;
+      currentModalArtworkId = id;
+
+      document.getElementById("modalTitle").textContent = art.title;
+      const imgEl = document.getElementById("modalImage");
+      if (art.imageData) {
+        imgEl.src = art.imageData;
+        imgEl.style.display = "block";
+      } else {
+        imgEl.style.display = "none";
+      }
+
+      const metaParts = [
+        art.artist ? `作者: ${art.artist}` : "",
+        art.year ? `制作年: ${art.year}` : "",
+        art.medium ? `画材: ${art.medium}` : "",
+        art.museum ? `美術館: ${art.museum}` : "",
+      ].filter(Boolean);
+
+      document.getElementById("modalMeta").textContent = metaParts.join(" / ") || "詳細情報なし";
+      document.getElementById("modalNote").textContent = art.note || "（解説・メモはありません）";
+      detailModal.classList.add("open");
+    }
+
+    document.getElementById("closeModalBtn").addEventListener("click", () => {
+      detailModal.classList.remove("open");
+    });
+
+    detailModal.addEventListener("click", (e) => {
+      if (e.target === detailModal) detailModal.classList.remove("open");
+    });
+
+    document.getElementById("modalEditBtn").addEventListener("click", () => {
+      const art = currentArtworks.find((a) => a.id === currentModalArtworkId);
+      detailModal.classList.remove("open");
+      if (art) openArtworkForEdit(art);
+    });
+
+    document.getElementById("modalDeleteBtn").addEventListener("click", async () => {
+      if (!currentModalArtworkId) return;
+      if (!confirm("この作品データを削除しますか？")) return;
+      await deleteArtworkById(currentModalArtworkId);
+      detailModal.classList.remove("open");
+      await refreshArtworks();
+      showToast("削除しました");
+    });
+
+    // =========================================================
+    // 6. JSON バックアップ書き出し・読み込み
+    // =========================================================
+    function buildBackupPayload(artworks) {
+      return {
+        app: "ArtCurator",
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        artworks,
+      };
+    }
+
+    document.getElementById("exportJsonBtn").addEventListener("click", async () => {
+      const items = await getAllArtworks();
+      const payload = buildBackupPayload(items);
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const dateStr = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `artcurator-backup-${dateStr}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`JSON（${items.length}件）を書き出しました`);
+    });
+
+    document.getElementById("importJsonInput").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        const list = Array.isArray(parsed) ? parsed : parsed.artworks;
+        if (!Array.isArray(list)) {
+          throw new Error("不正なJSON形式です");
+        }
+        for (const item of list) {
+          if (item && item.id && item.title) {
+            await putArtwork(item);
+          }
+        }
+        await refreshArtworks();
+        showToast(`${list.length}件のデータを読み込みました`);
+      } catch (err) {
+        console.error(err);
+        showToast("JSONファイルの読み込みに失敗しました");
+      } finally {
+        e.target.value = "";
+      }
+    });
+
+    // =========================================================
+    // 7. Googleドライブ連携（GSI ＋ Drive API v3）
+    // =========================================================
+    const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+    const BACKUP_FILE_NAME = "artcurator-backup.json";
+    let gdriveAccessToken = null;
+    let gdriveTokenClient = null;
+
+    function setGdriveStatus(msg) {
+      document.getElementById("gdriveStatus").textContent = `状態：${msg}`;
+    }
+
+    async function getClientId() {
+      const fromInput = document.getElementById("googleClientIdInput").value.trim();
+      if (fromInput) return fromInput;
+      return (await getSetting("googleClientId")) || "";
+    }
+
+    document.getElementById("saveClientIdBtn").addEventListener("click", async () => {
+      const cid = document.getElementById("googleClientIdInput").value.trim();
+      await setSetting("googleClientId", cid);
+      gdriveTokenClient = null;
+      gdriveAccessToken = null;
+      showToast(cid ? "クライアントIDを保存しました" : "クライアントIDをクリアしました");
+    });
+
+    async function requestDriveToken() {
+      const clientId = await getClientId();
+      if (!clientId) {
+        throw new Error("先に OAuth クライアント ID を入力・保存してください。");
+      }
+      if (!window.google?.accounts?.oauth2) {
+        throw new Error("Google認証スクリプトがまだ読み込まれていません。再読み込みしてください。");
+      }
+
+      if (!gdriveTokenClient) {
+        gdriveTokenClient = window.google.accounts.oauth2.initTokenClient({
+          client_id: clientId,
+          scope: DRIVE_SCOPE,
+          callback: () => {},
+        });
+      }
+
+      return new Promise((resolve, reject) => {
+        gdriveTokenClient.callback = (resp) => {
+          if (resp.error) {
+            reject(new Error(`Google認証エラー: ${resp.error}`));
+            return;
+          }
+          gdriveAccessToken = resp.access_token;
+          resolve(gdriveAccessToken);
+        };
+        gdriveTokenClient.requestAccessToken({ prompt: gdriveAccessToken ? "" : "consent" });
+      });
+    }
+
+    async function findDriveBackupFileId(token) {
+      const q = encodeURIComponent(`name = '${BACKUP_FILE_NAME}' and trashed = false`);
+      const res = await fetch(
+        `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (!res.ok) throw new Error("ドライブ上のバックアップ検索に失敗しました。");
+      const data = await res.json();
+      return data.files?.[0]?.id || null;
+    }
+
+    document.getElementById("gdriveBackupBtn").addEventListener("click", async () => {
+      try {
+        setGdriveStatus("Google認証を確認中...");
+        const token = await requestDriveToken();
+        const items = await getAllArtworks();
+        const payload = buildBackupPayload(items);
+        const jsonString = JSON.stringify(payload);
+
+        setGdriveStatus("Googleドライブへアップロード中...");
+        const existingId = await findDriveBackupFileId(token);
+        const boundary = "artcurator_boundary_" + Date.now();
+        const metadata = { name: BACKUP_FILE_NAME, mimeType: "application/json" };
+
+        const body =
+          `--${boundary}\r\n` +
+          `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+          `${JSON.stringify(metadata)}\r\n` +
+          `--${boundary}\r\n` +
+          `Content-Type: application/json\r\n\r\n` +
+          `${jsonString}\r\n` +
+          `--${boundary}--`;
+
+        const url = existingId
+          ? `https://www.googleapis.com/upload/drive/v3/files/${existingId}?uploadType=multipart`
+          : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart`;
+
+        const res = await fetch(url, {
+          method: existingId ? "PATCH" : "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": `multipart/related; boundary=${boundary}`,
+          },
+          body,
+        });
+
+        if (!res.ok) throw new Error("ドライブへの保存に失敗しました。");
+        const nowText = new Date().toLocaleString("ja-JP");
+        setGdriveStatus(`保存完了（${nowText} / ${items.length}件）`);
+        showToast("Googleドライブにバックアップしました");
+      } catch (err) {
+        console.error(err);
+        setGdriveStatus(`エラー: ${err.message}`);
+        showToast(err.message);
+      }
+    });
+
+    document.getElementById("gdriveRestoreBtn").addEventListener("click", async () => {
+      try {
+        setGdriveStatus("Google認証を確認中...");
+        const token = await requestDriveToken();
+        setGdriveStatus("バックアップファイルを検索中...");
+        const fileId = await findDriveBackupFileId(token);
+        if (!fileId) {
+          throw new Error("Googleドライブ内にバックアップファイルが見つかりません。");
+        }
+
+        setGdriveStatus("データをダウンロード中...");
+        const res = await fetch(
+          `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        if (!res.ok) throw new Error("ファイルの読み込みに失敗しました。");
+        const data = await res.json();
+        if (!Array.isArray(data.artworks)) {
+          throw new Error("バックアップデータの形式が正しくありません。");
+        }
+
+        for (const item of data.artworks) {
+          if (item && item.id && item.title) {
+            await putArtwork(item);
+          }
+        }
+        await refreshArtworks();
+        const nowText = new Date().toLocaleString("ja-JP");
+        setGdriveStatus(`復元完了（${nowText} / ${data.artworks.length}件）`);
+        showToast(`${data.artworks.length}件のデータを復元しました`);
+      } catch (err) {
+        console.error(err);
+        setGdriveStatus(`エラー: ${err.message}`);
+        showToast(err.message);
+      }
+    });
+
+    // =========================================================
+    // 8. ナビゲーション・検索・初期起動
+    // =========================================================
+    document.getElementById("navListBtn").addEventListener("click", () => switchView("view-list"));
+    document.getElementById("navEditBtn").addEventListener("click", () => {
+      if (!hasSourceImage && !document.getElementById("titleInput").value) {
+        resetForm();
+      }
+      switchView("view-edit");
+    });
+    document.getElementById("navBackupBtn").addEventListener("click", () => switchView("view-backup"));
+
+    document.getElementById("headerAddBtn").addEventListener("click", () => {
+      resetForm();
+      switchView("view-edit");
+    });
+
+    document.getElementById("emptyAddBtn").addEventListener("click", () => {
+      resetForm();
+      switchView("view-edit");
+    });
+
+    document.getElementById("cancelEditBtn").addEventListener("click", () => {
+      resetForm();
+      switchView("view-list");
+    });
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      renderArtworksList(e.target.value);
+    });
+
+    document.getElementById("clearSearchBtn").addEventListener("click", () => {
+      document.getElementById("searchInput").value = "";
+      renderArtworksList("");
+    });
+
+    (async function init() {
+      renderEditedCanvas();
+      await refreshArtworks();
+      const savedClientId = await getSetting("googleClientId");
+      if (savedClientId) {
+        document.getElementById("googleClientIdInput").value = savedClientId;
+      }
+    })();
+  </script>
+</body>
+</html>
