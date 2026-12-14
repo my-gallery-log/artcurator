@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#1e2421" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="ArtCurator" />
-  <title>ArtCurator — 美術館ノート＆作品アーカイブ</title>
+  <meta name="apple-mobile-web-app-title" content="アートキュレーター" />
+  <title>アートキュレーター — 美術館ノート＆作品アーカイブ</title>
 
   <!-- Google Identity Services (Googleドライブ連携用) -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -42,45 +42,61 @@
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
       background: var(--bg);
       color: var(--ink);
-      line-height: 1.6;
-      padding-bottom: calc(84px + env(safe-area-inset-bottom));
+      line-height: 1.55;
+      padding-bottom: calc(96px + env(safe-area-inset-bottom));
     }
 
     header {
       position: sticky;
       top: 0;
       z-index: 20;
-      background: rgba(245, 243, 239, 0.92);
+      background: rgba(245, 243, 239, 0.94);
       backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
-      padding: 14px 18px;
+      padding-top: calc(12px + env(safe-area-inset-top));
+      padding-right: 16px;
+      padding-bottom: 12px;
+      padding-left: 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
     }
 
-    .brand {
+    .brand-btn {
+      background: transparent;
+      color: var(--ink);
+      padding: 4px 6px;
+      margin: 0;
       display: flex;
       align-items: baseline;
       gap: 8px;
+      text-align: left;
+      border-radius: var(--radius-sm);
     }
 
-    .brand h1 {
+    .brand-btn:hover {
+      background: rgba(44, 71, 62, 0.06);
+    }
+
+    .brand-title {
       margin: 0;
-      font-size: 1.2rem;
-      letter-spacing: 0.04em;
+      font-size: 1.08rem;
+      letter-spacing: 0.03em;
       font-weight: 700;
     }
 
-    .brand span {
-      font-size: 0.75rem;
+    .brand-sub {
+      font-size: 0.72rem;
       color: var(--ink-muted);
+      font-weight: 500;
     }
 
     main {
       max-width: 760px;
       margin: 0 auto;
-      padding: 16px;
+      padding: 14px 14px 20px;
     }
 
     .view {
@@ -95,7 +111,7 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
-      padding: 18px;
+      padding: 16px;
       margin-bottom: 16px;
       box-shadow: var(--shadow);
     }
@@ -136,7 +152,7 @@
     }
 
     button:active {
-      transform: scale(0.98);
+      transform: scale(0.97);
     }
 
     button:disabled {
@@ -167,6 +183,8 @@
     .btn-sm {
       padding: 6px 10px;
       font-size: 0.8rem;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .btn-block {
@@ -196,7 +214,7 @@
     textarea,
     select {
       width: 100%;
-      padding: 11px 12px;
+      padding: 10px 12px;
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
       background: var(--surface);
@@ -226,12 +244,26 @@
       display: flex;
       gap: 8px;
       margin-bottom: 14px;
+      align-items: center;
     }
 
+    .search-bar input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    /* 一覧は2列グリッドでコンパクトに表示 */
     .artwork-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    @media (min-width: 680px) {
+      .artwork-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+      }
     }
 
     .artwork-card {
@@ -262,32 +294,67 @@
     }
 
     .artwork-body {
-      padding: 12px;
+      padding: 9px 10px 11px;
       flex: 1;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 6px;
+      gap: 5px;
     }
 
     .artwork-title {
       margin: 0;
-      font-size: 0.98rem;
+      font-size: 0.86rem;
       font-weight: 700;
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
 
     .artwork-meta {
-      font-size: 0.8rem;
+      font-size: 0.72rem;
       color: var(--ink-muted);
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 1;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
 
     .badge {
       display: inline-block;
       background: var(--surface-subtle);
       color: var(--ink-muted);
-      font-size: 0.72rem;
-      padding: 2px 8px;
+      font-size: 0.66rem;
+      padding: 2px 6px;
       border-radius: 999px;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 左下に配置する大きめの「◯に＋」ボタン */
+    .fab-add {
+      position: fixed;
+      left: 16px;
+      bottom: calc(68px + env(safe-area-inset-bottom));
+      z-index: 35;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 1.9rem;
+      line-height: 1;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 22px rgba(29, 33, 31, 0.24);
+      border: 2px solid rgba(255, 255, 255, 0.85);
     }
 
     .canvas-box {
@@ -395,7 +462,7 @@
 
     .toast {
       position: fixed;
-      bottom: calc(76px + env(safe-area-inset-bottom));
+      bottom: calc(134px + env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%) translateY(20px);
       background: var(--ink);
@@ -435,12 +502,12 @@
 </head>
 <body>
   <header>
-    <div class="brand">
-      <h1>ArtCurator</h1>
-      <span>作品アーカイブ</span>
-    </div>
+    <button type="button" class="brand-btn" id="headerHomeBtn" aria-label="一覧ページへ戻る">
+      <span class="brand-title">アートキュレーター</span>
+      <span class="brand-sub">作品アーカイブ</span>
+    </button>
     <div class="header-actions">
-      <button class="btn-primary btn-sm" id="headerAddBtn">＋ 記録する</button>
+      <button type="button" class="btn-primary btn-sm" id="headerAddBtn">＋ 記録する</button>
     </div>
   </header>
 
@@ -449,13 +516,13 @@
     <section id="view-list" class="view active">
       <div class="search-bar">
         <input type="text" id="searchInput" placeholder="作品名・作家・美術館・解説で検索..." />
-        <button class="btn-secondary btn-sm" id="clearSearchBtn">クリア</button>
+        <button type="button" class="btn-secondary btn-sm" id="clearSearchBtn">クリア</button>
       </div>
 
       <div id="artworkList" class="artwork-grid"></div>
       <div id="emptyState" class="empty-state" style="display:none;">
         <p>まだ記録された絵画がありません。</p>
-        <button class="btn-primary" id="emptyAddBtn">最初の1枚を記録する</button>
+        <button type="button" class="btn-primary" id="emptyAddBtn">最初の1枚を記録する</button>
       </div>
     </section>
 
@@ -646,6 +713,9 @@
     </section>
   </main>
 
+  <!-- 左下に配置する大きめの「◯に＋」ボタン -->
+  <button type="button" class="fab-add" id="fabAddBtn" aria-label="新しく記録する">＋</button>
+
   <!-- 詳細表示モーダル -->
   <div id="detailModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal">
@@ -776,6 +846,11 @@
       document.querySelectorAll(".nav-btn").forEach((b) => {
         b.classList.toggle("active", b.dataset.view === viewId);
       });
+
+      // 記録・編集画面を開いている間は左下のFABボタンを隠して入力欄の邪魔にならないようにする
+      const fab = document.getElementById("fabAddBtn");
+      fab.style.display = viewId === "view-edit" ? "none" : "flex";
+
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -828,7 +903,6 @@
         return;
       }
 
-      // まず元画像を傾き・色味補正して一時キャンバスに描画
       const maxDim = 1400;
       const scale = Math.min(1, maxDim / Math.max(sourceImage.width, sourceImage.height));
       const fullW = Math.max(1, Math.round(sourceImage.width * scale));
@@ -852,7 +926,6 @@
       tCtx.drawImage(sourceImage, -fullW / 2, -fullH / 2, fullW, fullH);
       tCtx.restore();
 
-      // 上下左右4辺の切り抜き割合（%）を計算（合計が85%を超えないよう安全制御）
       let topPct = Number(cropTopRange.value);
       let bottomPct = Number(cropBottomRange.value);
       let leftPct = Number(cropLeftRange.value);
@@ -969,21 +1042,16 @@
 
     function cleanTextBlock(raw = "") {
       return raw
-        // 全角・半角スペースの連続を1つに整理
         .replace(/[ \t\u3000]+/g, " ")
-        // 日本語文字間の不自然な半角スペースを除去
         .replace(/([\u3040-\u30ff\u4e00-\u9faf])\s+([\u3040-\u30ff\u4e00-\u9faf])/g, "$1$2")
         .replace(/([\u3040-\u30ff\u4e00-\u9faf])\s+([\u3040-\u30ff\u4e00-\u9faf])/g, "$1$2")
-        // 「=」「|」「~」「^」などの連続記号ゴミを除去
         .replace(/[|=~^_\\]{2,}/g, " ")
         .replace(/(?:^|\s)[|/']{1,3}(?=\s|$)/g, " ")
-        // 3行以上の連続改行を2行に圧縮
         .replace(/\n{3,}/g, "\n\n")
         .split("\n")
         .map((line) => line.trim())
         .filter((line) => {
           if (!line) return false;
-          // 1〜2文字の記号や意味のない英数字ゴミ行を除外
           if (/^[|=~^_\\\-+*#<>`"'.,:;!?()\[\]{}0-9A-Za-z]{1,4}$/.test(line) && !/年$/.test(line)) {
             return false;
           }
@@ -1010,37 +1078,28 @@
       const remaining = [];
 
       for (const line of lines) {
-        // 制作年（例: 1873年, 1873年頃, ca. 1873）
         if (!foundYear && /(?:1[4-9]\d{2}|20\d{2})\s*年?(?:頃|頃\.?|ごろ)?(?:\s*[-–~〜]\s*(?:1[4-9]\d{2}|20\d{2})\s*年?)?$/.test(line)) {
           foundYear = line;
           continue;
         }
-        // 短い年号のみの行（例: 1873）
         if (!foundYear && /^(?:1[4-9]\d{2}|20\d{2})$/.test(line)) {
           foundYear = `${line}年`;
           continue;
         }
-
-        // 画材・技法
         if (!foundMedium && mediumKeywords.test(line) && line.length <= 28) {
           foundMedium = line;
           continue;
         }
-
-        // 美術館・所蔵先
         if (!foundMuseum && museumKeywords.test(line) && line.length <= 45) {
           foundMuseum = line;
           continue;
         }
-
         remaining.push(line);
       }
 
-      // 残りの行から「作者」「作品名」「解説文」を推定
       const shortCandidates = remaining.filter((l) => l.length <= 26 && !/[。．！!？?]$/.test(l));
 
       for (const cand of shortCandidates) {
-        // 「・」や「／」を含む短い人名らしい行を優先して作者に
         if (!foundArtist && (/・/.test(cand) || /^[A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,2}$/.test(cand))) {
           foundArtist = cand;
           continue;
@@ -1055,7 +1114,6 @@
         }
       }
 
-      // すでに振り分けた文字列は解説メモから除外し、残りを解説メモにまとめる
       const usedSet = new Set([foundTitle, foundArtist, foundYear, foundMedium, foundMuseum].filter(Boolean));
       for (const l of remaining) {
         if (!usedSet.has(l)) {
@@ -1151,6 +1209,11 @@
       loadImageToCanvas(null);
     }
 
+    function openNewArtworkForm() {
+      resetForm();
+      switchView("view-edit");
+    }
+
     function openArtworkForEdit(artwork) {
       resetForm();
       document.getElementById("editId").value = artwork.id;
@@ -1223,7 +1286,7 @@
         listEl.innerHTML = "";
         emptyEl.style.display = currentArtworks.length === 0 ? "block" : "none";
         if (currentArtworks.length > 0) {
-          listEl.innerHTML = `<p class="hint">「${escapeHtml(filterText)}」に一致する作品はありません。</p>`;
+          listEl.innerHTML = `<p class="hint" style="grid-column:1/-1;">「${escapeHtml(filterText)}」に一致する作品はありません。</p>`;
         }
         return;
       }
@@ -1520,6 +1583,11 @@
     // =========================================================
     // 8. ナビゲーション・検索・初期起動
     // =========================================================
+    document.getElementById("headerHomeBtn").addEventListener("click", () => {
+      switchView("view-list");
+      showToast("一覧に戻りました");
+    });
+
     document.getElementById("navListBtn").addEventListener("click", () => switchView("view-list"));
     document.getElementById("navEditBtn").addEventListener("click", () => {
       if (!hasSourceImage && !document.getElementById("titleInput").value) {
@@ -1529,15 +1597,9 @@
     });
     document.getElementById("navBackupBtn").addEventListener("click", () => switchView("view-backup"));
 
-    document.getElementById("headerAddBtn").addEventListener("click", () => {
-      resetForm();
-      switchView("view-edit");
-    });
-
-    document.getElementById("emptyAddBtn").addEventListener("click", () => {
-      resetForm();
-      switchView("view-edit");
-    });
+    document.getElementById("headerAddBtn").addEventListener("click", openNewArtworkForm);
+    document.getElementById("fabAddBtn").addEventListener("click", openNewArtworkForm);
+    document.getElementById("emptyAddBtn").addEventListener("click", openNewArtworkForm);
 
     document.getElementById("cancelEditBtn").addEventListener("click", () => {
       resetForm();
