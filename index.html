@@ -46,7 +46,6 @@
       padding-bottom: calc(84px + env(safe-area-inset-bottom));
     }
 
-    /* ヘッダー */
     header {
       position: sticky;
       top: 0;
@@ -78,12 +77,6 @@
       color: var(--ink-muted);
     }
 
-    .header-actions {
-      display: flex;
-      gap: 8px;
-    }
-
-    /* コンテナ */
     main {
       max-width: 760px;
       margin: 0 auto;
@@ -98,7 +91,6 @@
       display: block;
     }
 
-    /* カード */
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -117,13 +109,21 @@
       justify-content: space-between;
     }
 
+    .sub-heading {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin: 14px 0 8px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+
     .hint {
       font-size: 0.82rem;
       color: var(--ink-muted);
       margin: 6px 0 0;
     }
 
-    /* ボタン */
     button {
       font: inherit;
       cursor: pointer;
@@ -180,7 +180,6 @@
       margin-top: 10px;
     }
 
-    /* フォーム */
     .field {
       margin-bottom: 14px;
     }
@@ -207,7 +206,7 @@
     }
 
     textarea {
-      min-height: 110px;
+      min-height: 120px;
       resize: vertical;
     }
 
@@ -223,14 +222,12 @@
       }
     }
 
-    /* 検索・フィルター */
     .search-bar {
       display: flex;
       gap: 8px;
       margin-bottom: 14px;
     }
 
-    /* 作品一覧 */
     .artwork-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -293,7 +290,6 @@
       border-radius: 999px;
     }
 
-    /* キャンバス補正エリア */
     .canvas-box {
       background: #181b19;
       border-radius: var(--radius-md);
@@ -314,7 +310,7 @@
     }
 
     .slider-group {
-      margin-top: 12px;
+      margin-top: 10px;
     }
 
     .slider-row {
@@ -333,7 +329,6 @@
       accent-color: var(--accent);
     }
 
-    /* モーダル（詳細表示） */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -368,7 +363,6 @@
       margin-bottom: 14px;
     }
 
-    /* ボトムナビゲーション */
     nav.bottom-nav {
       position: fixed;
       bottom: 0;
@@ -399,7 +393,6 @@
       background: var(--accent-soft);
     }
 
-    /* トースト通知 */
     .toast {
       position: fixed;
       bottom: calc(76px + env(safe-area-inset-bottom));
@@ -471,13 +464,13 @@
       <form id="artworkForm">
         <input type="hidden" id="editId" />
 
-        <!-- 絵画写真の読み込み＆補正 -->
+        <!-- 絵画写真の読み込み＆4辺トリミング・補正 -->
         <div class="card">
-          <h2 class="card-title">1. 絵画写真（額縁除外・傾き・色味補正）</h2>
+          <h2 class="card-title">1. 絵画写真（上下左右トリミング・傾き・色味補正）</h2>
           <div class="field">
-            <label for="paintingInput">撮影した絵画写真を選択・撮影</label>
+            <label for="paintingInput">撮影した絵画写真を選択（カメラロール対応）</label>
             <input type="file" id="paintingInput" accept="image/*" />
-            <p class="hint">額縁を外側へはみ出すように「余白カット（ズーム）」でトリミングし、傾きや色味を調整できます。</p>
+            <p class="hint">上・下・左・右のスライダーで額縁を個別に切り落とし、絵の領域だけを残せます。</p>
           </div>
 
           <div class="canvas-box">
@@ -485,20 +478,50 @@
           </div>
 
           <div class="btn-row">
-            <button type="button" class="btn-soft btn-sm" id="autoCropFrameBtn">額縁カット目安を適用</button>
+            <button type="button" class="btn-soft btn-sm" id="autoCropFrameBtn">額縁カット目安（上下左右12%）</button>
             <button type="button" class="btn-secondary btn-sm" id="autoColorBtn">色味・明るさ自動補正</button>
             <button type="button" class="btn-secondary btn-sm" id="resetAdjustBtn">補正リセット</button>
           </div>
 
+          <div class="sub-heading">上下左右の切り抜き（額縁除外）</div>
           <div class="slider-group">
-            <div class="slider-row">
-              <div class="slider-label">
-                <span>額縁カット（拡大率）</span>
-                <span id="zoomVal">1.15x</span>
+            <div class="grid-2">
+              <div class="slider-row">
+                <div class="slider-label">
+                  <span>上から切り抜き</span>
+                  <span id="cropTopVal">0%</span>
+                </div>
+                <input type="range" id="cropTopRange" min="0" max="40" step="0.5" value="0" />
               </div>
-              <input type="range" id="zoomRange" min="1" max="1.8" step="0.01" value="1.15" />
+              <div class="slider-row">
+                <div class="slider-label">
+                  <span>下から切り抜き</span>
+                  <span id="cropBottomVal">0%</span>
+                </div>
+                <input type="range" id="cropBottomRange" min="0" max="40" step="0.5" value="0" />
+              </div>
             </div>
 
+            <div class="grid-2">
+              <div class="slider-row">
+                <div class="slider-label">
+                  <span>左から切り抜き</span>
+                  <span id="cropLeftVal">0%</span>
+                </div>
+                <input type="range" id="cropLeftRange" min="0" max="40" step="0.5" value="0" />
+              </div>
+              <div class="slider-row">
+                <div class="slider-label">
+                  <span>右から切り抜き</span>
+                  <span id="cropRightVal">0%</span>
+                </div>
+                <input type="range" id="cropRightRange" min="0" max="40" step="0.5" value="0" />
+              </div>
+            </div>
+          </div>
+
+          <div class="sub-heading">傾き・色味・明るさ補正</div>
+          <div class="slider-group">
             <div class="slider-row">
               <div class="slider-label">
                 <span>傾き補正</span>
@@ -525,50 +548,50 @@
           </div>
         </div>
 
-        <!-- 周辺情報（解説パネルOCR・AI/自動補完） -->
+        <!-- 周辺情報（解説パネルOCR・空白整理・自動振り分け） -->
         <div class="card">
-          <h2 class="card-title">2. 周辺情報（解説パネルOCR / 自動補完）</h2>
+          <h2 class="card-title">2. 周辺情報（OCR自動振り分け・空白整理）</h2>
 
           <div class="field">
-            <label for="captionPhotoInput">一緒に撮影した解説パネル・キャプション写真（任意）</label>
+            <label for="captionPhotoInput">解説パネル・キャプション写真（カメラロール対応）</label>
             <input type="file" id="captionPhotoInput" accept="image/*" />
             <div class="btn-row">
-              <button type="button" class="btn-soft btn-sm" id="runOcrBtn">写真から文字起こし（OCR）</button>
-              <button type="button" class="btn-secondary btn-sm" id="autoFillMetaBtn">作品名・作家から情報補完</button>
+              <button type="button" class="btn-soft btn-sm" id="runOcrBtn">OCR読込＆自動振り分け</button>
+              <button type="button" class="btn-secondary btn-sm" id="cleanFieldsBtn">空白・記号を整理</button>
             </div>
-            <div id="ocrStatus" class="hint">解説パネルの写真を選ぶと、文字起こしして下の欄に反映できます。</div>
+            <div id="ocrStatus" class="hint">解説パネル写真を選ぶと、文字起こしして各欄に自動振り分けします（手動修正も可能）。</div>
           </div>
 
           <div class="field">
             <label for="titleInput">作品名</label>
-            <input type="text" id="titleInput" placeholder="例：睡蓮" required />
+            <input type="text" id="titleInput" placeholder="例：四月" required />
           </div>
 
           <div class="grid-2">
             <div class="field">
               <label for="artistInput">作者</label>
-              <input type="text" id="artistInput" placeholder="例：クロード・モネ" />
+              <input type="text" id="artistInput" placeholder="例：アントニオ・フォンタネージ" />
             </div>
             <div class="field">
               <label for="yearInput">制作年</label>
-              <input type="text" id="yearInput" placeholder="例：1916年頃" />
+              <input type="text" id="yearInput" placeholder="例：1873年" />
             </div>
           </div>
 
           <div class="grid-2">
             <div class="field">
               <label for="mediumInput">画材・技法</label>
-              <input type="text" id="mediumInput" placeholder="例：油彩・キャンバス" />
+              <input type="text" id="mediumInput" placeholder="例：油彩/画布" />
             </div>
             <div class="field">
-              <label for="museumInput">鑑賞した美術館・展覧会</label>
-              <input type="text" id="museumInput" placeholder="例：国立西洋美術館" />
+              <label for="museumInput">美術館・所蔵先</label>
+              <input type="text" id="museumInput" placeholder="例：トリノ市立近代現代美術館" />
             </div>
           </div>
 
           <div class="field">
             <label for="noteInput">解説・感想メモ</label>
-            <textarea id="noteInput" placeholder="解説パネルの文字起こしや、作品の解説・自分のメモを記録できます。"></textarea>
+            <textarea id="noteInput" placeholder="解説文や自分の感想メモを整理して保存できます。"></textarea>
           </div>
 
           <div class="btn-row">
@@ -581,7 +604,6 @@
 
     <!-- 3. バックアップ・設定ビュー -->
     <section id="view-backup" class="view">
-      <!-- JSONバックアップ -->
       <div class="card">
         <h2 class="card-title">端末バックアップ（JSONファイル）</h2>
         <p class="hint">
@@ -596,7 +618,6 @@
         </div>
       </div>
 
-      <!-- Googleドライブ連携 -->
       <div class="card">
         <h2 class="card-title">Googleドライブ連携バックアップ</h2>
         <p class="hint">
@@ -767,12 +788,15 @@
     }
 
     // =========================================================
-    // 3. 絵画写真の補正（額縁カット・傾き・色味）
+    // 3. 絵画写真の補正（上下左右4辺トリミング・傾き・色味）
     // =========================================================
     const editCanvas = document.getElementById("editCanvas");
     const editCtx = editCanvas.getContext("2d");
 
-    const zoomRange = document.getElementById("zoomRange");
+    const cropTopRange = document.getElementById("cropTopRange");
+    const cropBottomRange = document.getElementById("cropBottomRange");
+    const cropLeftRange = document.getElementById("cropLeftRange");
+    const cropRightRange = document.getElementById("cropRightRange");
     const angleRange = document.getElementById("angleRange");
     const brightnessRange = document.getElementById("brightnessRange");
     const contrastRange = document.getElementById("contrastRange");
@@ -781,7 +805,10 @@
     let hasSourceImage = false;
 
     function updateSliderLabels() {
-      document.getElementById("zoomVal").textContent = `${Number(zoomRange.value).toFixed(2)}x`;
+      document.getElementById("cropTopVal").textContent = `${Number(cropTopRange.value).toFixed(1)}%`;
+      document.getElementById("cropBottomVal").textContent = `${Number(cropBottomRange.value).toFixed(1)}%`;
+      document.getElementById("cropLeftVal").textContent = `${Number(cropLeftRange.value).toFixed(1)}%`;
+      document.getElementById("cropRightVal").textContent = `${Number(cropRightRange.value).toFixed(1)}%`;
       document.getElementById("angleVal").textContent = `${Number(angleRange.value).toFixed(1)}°`;
       document.getElementById("brightnessVal").textContent = `${brightnessRange.value}%`;
       document.getElementById("contrastVal").textContent = `${contrastRange.value}%`;
@@ -801,32 +828,61 @@
         return;
       }
 
-      // 出力解像度の上限（スマホ保存・バックアップ軽量化のため長辺1200px目安）
-      const maxDim = 1200;
-      const ratio = Math.min(1, maxDim / Math.max(sourceImage.width, sourceImage.height));
-      const baseW = Math.max(1, Math.round(sourceImage.width * ratio));
-      const baseH = Math.max(1, Math.round(sourceImage.height * ratio));
+      // まず元画像を傾き・色味補正して一時キャンバスに描画
+      const maxDim = 1400;
+      const scale = Math.min(1, maxDim / Math.max(sourceImage.width, sourceImage.height));
+      const fullW = Math.max(1, Math.round(sourceImage.width * scale));
+      const fullH = Math.max(1, Math.round(sourceImage.height * scale));
 
-      editCanvas.width = baseW;
-      editCanvas.height = baseH;
+      const tempCanvas = document.createElement("canvas");
+      tempCanvas.width = fullW;
+      tempCanvas.height = fullH;
+      const tCtx = tempCanvas.getContext("2d");
 
-      const zoom = Number(zoomRange.value);
       const angleRad = (Number(angleRange.value) * Math.PI) / 180;
       const bright = Number(brightnessRange.value);
       const contrast = Number(contrastRange.value);
 
-      editCtx.save();
-      editCtx.clearRect(0, 0, baseW, baseH);
-      editCtx.filter = `brightness(${bright}%) contrast(${contrast}%) saturate(108%)`;
-      editCtx.translate(baseW / 2, baseH / 2);
-      editCtx.rotate(angleRad);
-      editCtx.scale(zoom, zoom);
-      editCtx.drawImage(sourceImage, -baseW / 2, -baseH / 2, baseW, baseH);
-      editCtx.restore();
+      tCtx.save();
+      tCtx.fillStyle = "#181b19";
+      tCtx.fillRect(0, 0, fullW, fullH);
+      tCtx.filter = `brightness(${bright}%) contrast(${contrast}%) saturate(108%)`;
+      tCtx.translate(fullW / 2, fullH / 2);
+      tCtx.rotate(angleRad);
+      tCtx.drawImage(sourceImage, -fullW / 2, -fullH / 2, fullW, fullH);
+      tCtx.restore();
+
+      // 上下左右4辺の切り抜き割合（%）を計算（合計が85%を超えないよう安全制御）
+      let topPct = Number(cropTopRange.value);
+      let bottomPct = Number(cropBottomRange.value);
+      let leftPct = Number(cropLeftRange.value);
+      let rightPct = Number(cropRightRange.value);
+
+      if (topPct + bottomPct > 85) {
+        bottomPct = Math.max(0, 85 - topPct);
+        cropBottomRange.value = bottomPct;
+      }
+      if (leftPct + rightPct > 85) {
+        rightPct = Math.max(0, 85 - leftPct);
+        cropRightRange.value = rightPct;
+      }
+
+      const sx = Math.round(fullW * (leftPct / 100));
+      const sy = Math.round(fullH * (topPct / 100));
+      const sw = Math.max(10, Math.round(fullW * (1 - (leftPct + rightPct) / 100)));
+      const sh = Math.max(10, Math.round(fullH * (1 - (topPct + bottomPct) / 100)));
+
+      editCanvas.width = sw;
+      editCanvas.height = sh;
+      editCtx.clearRect(0, 0, sw, sh);
+      editCtx.drawImage(tempCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
     }
 
     function loadImageToCanvas(dataUrl, preset = {}) {
-      zoomRange.value = preset.zoom ?? 1.15;
+      cropTopRange.value = preset.cropTop ?? 0;
+      cropBottomRange.value = preset.cropBottom ?? 0;
+      cropLeftRange.value = preset.cropLeft ?? 0;
+      cropRightRange.value = preset.cropRight ?? 0;
       angleRange.value = preset.angle ?? 0;
       brightnessRange.value = preset.brightness ?? 100;
       contrastRange.value = preset.contrast ?? 105;
@@ -850,17 +906,28 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (ev) => {
-        loadImageToCanvas(ev.target.result, { zoom: 1.15, angle: 0, brightness: 100, contrast: 105 });
-        showToast("絵画写真を読み込みました");
+        loadImageToCanvas(ev.target.result, {
+          cropTop: 0,
+          cropBottom: 0,
+          cropLeft: 0,
+          cropRight: 0,
+          angle: 0,
+          brightness: 100,
+          contrast: 105,
+        });
+        showToast("絵画写真を読み込みました。4辺のスライダーで額縁をカットできます");
       };
       reader.readAsDataURL(file);
     });
 
     document.getElementById("autoCropFrameBtn").addEventListener("click", () => {
       if (!hasSourceImage) return showToast("先に絵画写真を選択してください");
-      zoomRange.value = 1.24;
+      cropTopRange.value = 12;
+      cropBottomRange.value = 12;
+      cropLeftRange.value = 12;
+      cropRightRange.value = 12;
       renderEditedCanvas();
-      showToast("額縁カット（1.24x）を適用しました");
+      showToast("上下左右12%の額縁カット目安を適用しました");
     });
 
     document.getElementById("autoColorBtn").addEventListener("click", () => {
@@ -868,11 +935,14 @@
       brightnessRange.value = 106;
       contrastRange.value = 114;
       renderEditedCanvas();
-      showToast("照明の色味・明るさを自動補正しました");
+      showToast("色味・明るさを自動補正しました");
     });
 
     document.getElementById("resetAdjustBtn").addEventListener("click", () => {
-      zoomRange.value = 1.0;
+      cropTopRange.value = 0;
+      cropBottomRange.value = 0;
+      cropLeftRange.value = 0;
+      cropRightRange.value = 0;
       angleRange.value = 0;
       brightnessRange.value = 100;
       contrastRange.value = 100;
@@ -880,20 +950,145 @@
       showToast("補正をリセットしました");
     });
 
-    [zoomRange, angleRange, brightnessRange, contrastRange].forEach((el) => {
+    [
+      cropTopRange,
+      cropBottomRange,
+      cropLeftRange,
+      cropRightRange,
+      angleRange,
+      brightnessRange,
+      contrastRange,
+    ].forEach((el) => {
       el.addEventListener("input", renderEditedCanvas);
     });
 
     // =========================================================
-    // 4. 解説パネルOCR＆簡易情報補完
+    // 4. 解説パネルOCR・空白整理・項目自動振り分け
     // =========================================================
     let selectedCaptionFile = null;
+
+    function cleanTextBlock(raw = "") {
+      return raw
+        // 全角・半角スペースの連続を1つに整理
+        .replace(/[ \t\u3000]+/g, " ")
+        // 日本語文字間の不自然な半角スペースを除去
+        .replace(/([\u3040-\u30ff\u4e00-\u9faf])\s+([\u3040-\u30ff\u4e00-\u9faf])/g, "$1$2")
+        .replace(/([\u3040-\u30ff\u4e00-\u9faf])\s+([\u3040-\u30ff\u4e00-\u9faf])/g, "$1$2")
+        // 「=」「|」「~」「^」などの連続記号ゴミを除去
+        .replace(/[|=~^_\\]{2,}/g, " ")
+        .replace(/(?:^|\s)[|/']{1,3}(?=\s|$)/g, " ")
+        // 3行以上の連続改行を2行に圧縮
+        .replace(/\n{3,}/g, "\n\n")
+        .split("\n")
+        .map((line) => line.trim())
+        .filter((line) => {
+          if (!line) return false;
+          // 1〜2文字の記号や意味のない英数字ゴミ行を除外
+          if (/^[|=~^_\\\-+*#<>`"'.,:;!?()\[\]{}0-9A-Za-z]{1,4}$/.test(line) && !/年$/.test(line)) {
+            return false;
+          }
+          return true;
+        })
+        .join("\n")
+        .trim();
+    }
+
+    function distributeOcrText(rawText) {
+      const cleaned = cleanTextBlock(rawText);
+      const lines = cleaned.split("\n").map((l) => l.trim()).filter(Boolean);
+
+      let foundYear = "";
+      let foundMedium = "";
+      let foundMuseum = "";
+      let foundArtist = "";
+      let foundTitle = "";
+      const noteLines = [];
+
+      const mediumKeywords = /(油彩|テンペラ|水彩|パステル|アクリル|フレスコ|版画|リトグラフ|銅版画|木版|素描|デッサン|画布|キャンバス|板絵|紙本|絹本|oil on canvas|tempera|watercolor)/i;
+      const museumKeywords = /(美術館|博物館|ギャラリー|ミュージアム|記念館|資料館|gallery|museum)/i;
+
+      const remaining = [];
+
+      for (const line of lines) {
+        // 制作年（例: 1873年, 1873年頃, ca. 1873）
+        if (!foundYear && /(?:1[4-9]\d{2}|20\d{2})\s*年?(?:頃|頃\.?|ごろ)?(?:\s*[-–~〜]\s*(?:1[4-9]\d{2}|20\d{2})\s*年?)?$/.test(line)) {
+          foundYear = line;
+          continue;
+        }
+        // 短い年号のみの行（例: 1873）
+        if (!foundYear && /^(?:1[4-9]\d{2}|20\d{2})$/.test(line)) {
+          foundYear = `${line}年`;
+          continue;
+        }
+
+        // 画材・技法
+        if (!foundMedium && mediumKeywords.test(line) && line.length <= 28) {
+          foundMedium = line;
+          continue;
+        }
+
+        // 美術館・所蔵先
+        if (!foundMuseum && museumKeywords.test(line) && line.length <= 45) {
+          foundMuseum = line;
+          continue;
+        }
+
+        remaining.push(line);
+      }
+
+      // 残りの行から「作者」「作品名」「解説文」を推定
+      const shortCandidates = remaining.filter((l) => l.length <= 26 && !/[。．！!？?]$/.test(l));
+
+      for (const cand of shortCandidates) {
+        // 「・」や「／」を含む短い人名らしい行を優先して作者に
+        if (!foundArtist && (/・/.test(cand) || /^[A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,2}$/.test(cand))) {
+          foundArtist = cand;
+          continue;
+        }
+        if (!foundTitle) {
+          foundTitle = cand;
+          continue;
+        }
+        if (!foundArtist) {
+          foundArtist = cand;
+          continue;
+        }
+      }
+
+      // すでに振り分けた文字列は解説メモから除外し、残りを解説メモにまとめる
+      const usedSet = new Set([foundTitle, foundArtist, foundYear, foundMedium, foundMuseum].filter(Boolean));
+      for (const l of remaining) {
+        if (!usedSet.has(l)) {
+          noteLines.push(l);
+        }
+      }
+
+      const titleEl = document.getElementById("titleInput");
+      const artistEl = document.getElementById("artistInput");
+      const yearEl = document.getElementById("yearInput");
+      const mediumEl = document.getElementById("mediumInput");
+      const museumEl = document.getElementById("museumInput");
+      const noteEl = document.getElementById("noteInput");
+
+      if (foundTitle && !titleEl.value.trim()) titleEl.value = foundTitle;
+      if (foundArtist && !artistEl.value.trim()) artistEl.value = foundArtist;
+      if (foundYear && !yearEl.value.trim()) yearEl.value = foundYear;
+      if (foundMedium && !mediumEl.value.trim()) mediumEl.value = foundMedium;
+      if (foundMuseum && !museumEl.value.trim()) museumEl.value = foundMuseum;
+
+      const bodyText = noteLines.join("\n").trim();
+      if (bodyText) {
+        noteEl.value = noteEl.value.trim()
+          ? `${noteEl.value.trim()}\n\n${bodyText}`
+          : bodyText;
+      }
+    }
 
     document.getElementById("captionPhotoInput").addEventListener("change", (e) => {
       selectedCaptionFile = e.target.files?.[0] || null;
       if (selectedCaptionFile) {
         document.getElementById("ocrStatus").textContent =
-          `選択中: ${selectedCaptionFile.name}（「写真から文字起こし」を押してください）`;
+          `選択中: ${selectedCaptionFile.name}（「OCR読込＆自動振り分け」を押してください）`;
       }
     });
 
@@ -906,21 +1101,18 @@
       }
 
       const statusEl = document.getElementById("ocrStatus");
-      statusEl.textContent = "文字起こしを実行中...（初回は言語データの読込に少し時間がかかります）";
+      statusEl.textContent = "文字起こしと項目振り分けを実行中...";
 
       try {
         const { data } = await window.Tesseract.recognize(selectedCaptionFile, "jpn+eng");
-        const cleanText = (data.text || "").trim();
-        if (!cleanText) {
+        const raw = (data.text || "").trim();
+        if (!raw) {
           statusEl.textContent = "文字を検出できませんでした。手入力でも記録できます。";
           return;
         }
-        const noteInput = document.getElementById("noteInput");
-        noteInput.value = noteInput.value
-          ? `${noteInput.value}\n\n【解説パネルOCR】\n${cleanText}`
-          : cleanText;
-        statusEl.textContent = "文字起こしを解説欄に反映しました。必要に応じて整えてください。";
-        showToast("文字起こしが完了しました");
+        distributeOcrText(raw);
+        statusEl.textContent = "自動振り分けと空白整理を行いました。各欄を確認・微調整してください。";
+        showToast("OCR読込と自動振り分けが完了しました");
       } catch (err) {
         console.error(err);
         statusEl.textContent = "文字起こしに失敗しました。通信環境を確認してください。";
@@ -928,28 +1120,13 @@
       }
     });
 
-    document.getElementById("autoFillMetaBtn").addEventListener("click", () => {
-      const title = document.getElementById("titleInput").value.trim();
-      const artist = document.getElementById("artistInput").value.trim();
-      const yearInput = document.getElementById("yearInput");
-      const mediumInput = document.getElementById("mediumInput");
-      const noteInput = document.getElementById("noteInput");
-
-      if (!title && !artist) {
-        return showToast("作品名または作者を入力してください");
-      }
-
-      // 基本の補完テンプレート（空欄のみ補完）
-      if (!mediumInput.value.trim()) {
-        mediumInput.value = "油彩・キャンバス";
-      }
-      if (!yearInput.value.trim()) {
-        yearInput.value = "制作年要確認";
-      }
-      if (!noteInput.value.trim()) {
-        noteInput.value = `${artist ? artist + "による" : ""}「${title || "無題"}」の記録。構図や色彩の印象、展示空間での見え方をメモ。`;
-      }
-      showToast("空欄の項目に下書き情報を補完しました");
+    document.getElementById("cleanFieldsBtn").addEventListener("click", () => {
+      const ids = ["titleInput", "artistInput", "yearInput", "mediumInput", "museumInput", "noteInput"];
+      ids.forEach((id) => {
+        const el = document.getElementById(id);
+        el.value = cleanTextBlock(el.value);
+      });
+      showToast("全項目の空白・記号を整理しました");
     });
 
     // =========================================================
@@ -964,7 +1141,7 @@
       document.getElementById("captionPhotoInput").value = "";
       selectedCaptionFile = null;
       document.getElementById("ocrStatus").textContent =
-        "解説パネルの写真を選ぶと、文字起こしして下の欄に反映できます。";
+        "解説パネル写真を選ぶと、文字起こしして各欄に自動振り分けします（手動修正も可能）。";
       document.getElementById("titleInput").value = "";
       document.getElementById("artistInput").value = "";
       document.getElementById("yearInput").value = "";
@@ -997,7 +1174,7 @@
       const existing = currentArtworks.find((a) => a.id === existingId);
 
       const imageData = hasSourceImage
-        ? editCanvas.toDataURL("image/jpeg", 0.85)
+        ? editCanvas.toDataURL("image/jpeg", 0.88)
         : (existing?.imageData || "");
 
       const record = {
@@ -1010,7 +1187,10 @@
         note: document.getElementById("noteInput").value.trim(),
         imageData,
         adjustments: {
-          zoom: Number(zoomRange.value),
+          cropTop: Number(cropTopRange.value),
+          cropBottom: Number(cropBottomRange.value),
+          cropLeft: Number(cropLeftRange.value),
+          cropRight: Number(cropRightRange.value),
           angle: Number(angleRange.value),
           brightness: Number(brightnessRange.value),
           contrast: Number(contrastRange.value),
@@ -1086,7 +1266,6 @@
       renderArtworksList(document.getElementById("searchInput").value);
     }
 
-    // モーダル操作
     const detailModal = document.getElementById("detailModal");
     function openDetailModal(id) {
       const art = currentArtworks.find((a) => a.id === id);
@@ -1143,7 +1322,7 @@
     function buildBackupPayload(artworks) {
       return {
         app: "ArtCurator",
-        version: 1,
+        version: 2,
         exportedAt: new Date().toISOString(),
         artworks,
       };
