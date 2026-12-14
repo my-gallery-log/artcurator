@@ -202,6 +202,18 @@
       margin-bottom: 14px;
     }
 
+    .field-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .field-label-row label {
+      margin-bottom: 0;
+    }
+
     label {
       display: block;
       font-size: 0.85rem;
@@ -211,6 +223,7 @@
 
     input[type="text"],
     input[type="number"],
+    input[type="date"],
     textarea,
     select {
       width: 100%;
@@ -243,13 +256,51 @@
     .search-bar {
       display: flex;
       gap: 8px;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
       align-items: center;
     }
 
     .search-bar input {
       flex: 1;
       min-width: 0;
+    }
+
+    /* 分類フィルターパネル */
+    .filter-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .filter-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .filter-grid select {
+      padding: 8px 10px;
+      font-size: 0.82rem;
+    }
+
+    .active-filter-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      font-size: 0.78rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .active-filter-bar.show {
+      display: flex;
     }
 
     /* 一覧は2列グリッドでコンパクトに表示 */
@@ -323,6 +374,12 @@
       overflow: hidden;
     }
 
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
     .badge {
       display: inline-block;
       background: var(--surface-subtle);
@@ -334,6 +391,26 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    .filter-chip-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(44, 71, 62, 0.18);
+    }
+
+    .modal-meta-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
     }
 
     /* 左下に配置する大きめの「◯に＋」ボタン */
@@ -427,7 +504,7 @@
       object-fit: contain;
       background: var(--surface-subtle);
       border-radius: var(--radius-md);
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     nav.bottom-nav {
@@ -503,8 +580,8 @@
 <body>
   <header>
     <button type="button" class="brand-btn" id="headerHomeBtn" aria-label="一覧ページへ戻る">
-      <span class="brand-title">ArtCurator</span>
-      <span class="brand-sub">美術鑑賞アーカイブ</span>
+      <span class="brand-title">アートキュレーター</span>
+      <span class="brand-sub">作品アーカイブ</span>
     </button>
     <div class="header-actions">
       <button type="button" class="btn-primary btn-sm" id="headerAddBtn">＋ 記録する</button>
@@ -515,8 +592,30 @@
     <!-- 1. コレクション一覧ビュー -->
     <section id="view-list" class="view active">
       <div class="search-bar">
-        <input type="text" id="searchInput" placeholder="作品名・作家・美術館・解説で検索..." />
+        <input type="text" id="searchInput" placeholder="作品名・画家・展示会・所蔵・解説で検索..." />
         <button type="button" class="btn-secondary btn-sm" id="clearSearchBtn">クリア</button>
+      </div>
+
+      <!-- 鑑賞日・展示会名・画家名・所蔵での絞り込み -->
+      <div class="filter-panel" aria-label="分類で絞り込み">
+        <div class="filter-grid">
+          <select id="filterDateSelect" aria-label="鑑賞日で絞り込み">
+            <option value="">鑑賞日：すべて</option>
+          </select>
+          <select id="filterExhibitionSelect" aria-label="展示会名で絞り込み">
+            <option value="">展示会名：すべて</option>
+          </select>
+          <select id="filterArtistSelect" aria-label="画家名で絞り込み">
+            <option value="">画家名：すべて</option>
+          </select>
+          <select id="filterCollectionSelect" aria-label="所蔵で絞り込み">
+            <option value="">所蔵：すべて</option>
+          </select>
+        </div>
+        <div id="activeFilterBar" class="active-filter-bar">
+          <span id="activeFilterLabel">絞り込み中</span>
+          <button type="button" class="btn-secondary btn-sm" id="resetFiltersBtn">絞り込み解除</button>
+        </div>
       </div>
 
       <div id="artworkList" class="artwork-grid"></div>
@@ -533,11 +632,11 @@
 
         <!-- 絵画写真の読み込み＆4辺トリミング・補正 -->
         <div class="card">
-          <h2 class="card-title">1. 絵画写真（トリミング・傾き・色味補正）</h2>
+          <h2 class="card-title">1. 絵画写真（上下左右トリミング・傾き・色味補正）</h2>
           <div class="field">
-            <label for="paintingInput">撮影した絵画写真を選択</label>
+            <label for="paintingInput">撮影した絵画写真を選択（カメラロール対応）</label>
             <input type="file" id="paintingInput" accept="image/*" />
-            <p class="hint">上・下・左・右のスライダーで額縁を個別に切り落とし、絵の領域だけを残せます。</p>
+            <p class="hint">写真を選ぶと撮影日時から鑑賞日を仮入力します。4辺のスライダーで額縁も切り落とせます。</p>
           </div>
 
           <div class="canvas-box">
@@ -629,14 +728,24 @@
             <div id="ocrStatus" class="hint">解説パネル写真を選ぶと、文字起こしして各欄に自動振り分けします（手動修正も可能）。</div>
           </div>
 
-          <div class="field">
-            <label for="titleInput">作品名</label>
-            <input type="text" id="titleInput" placeholder="例：四月" required />
+          <div class="grid-2">
+            <div class="field">
+              <div class="field-label-row">
+                <label for="visitedDateInput">鑑賞日（カレンダー）</label>
+                <button type="button" class="btn-secondary btn-sm" id="reapplyPhotoDateBtn" style="padding:3px 8px;font-size:0.72rem;">写真日付を反映</button>
+              </div>
+              <input type="date" id="visitedDateInput" />
+              <p id="photoDateHint" class="hint">写真選択時に撮影日・ファイル名から仮入力します。</p>
+            </div>
+            <div class="field">
+              <label for="titleInput">作品名</label>
+              <input type="text" id="titleInput" placeholder="例：四月" required />
+            </div>
           </div>
 
           <div class="grid-2">
             <div class="field">
-              <label for="artistInput">作者</label>
+              <label for="artistInput">画家名（作者）</label>
               <input type="text" id="artistInput" placeholder="例：アントニオ・フォンタネージ" />
             </div>
             <div class="field">
@@ -647,13 +756,18 @@
 
           <div class="grid-2">
             <div class="field">
-              <label for="mediumInput">画材・技法</label>
-              <input type="text" id="mediumInput" placeholder="例：油彩/画布" />
+              <label for="exhibitionInput">展示会名</label>
+              <input type="text" id="exhibitionInput" placeholder="例：フォンタネージ展" />
             </div>
             <div class="field">
-              <label for="museumInput">美術館・所蔵先</label>
-              <input type="text" id="museumInput" placeholder="例：トリノ市立近代現代美術館" />
+              <label for="collectionInput">所蔵</label>
+              <input type="text" id="collectionInput" placeholder="例：トリノ市立近代現代美術館" />
             </div>
+          </div>
+
+          <div class="field">
+            <label for="mediumInput">画材・技法</label>
+            <input type="text" id="mediumInput" placeholder="例：油彩/画布" />
           </div>
 
           <div class="field">
@@ -724,6 +838,7 @@
         <button type="button" class="btn-secondary btn-sm" id="closeModalBtn">閉じる</button>
       </div>
       <img id="modalImage" alt="作品画像" />
+      <div id="modalChips" class="modal-meta-chips"></div>
       <p id="modalMeta" class="hint" style="margin-bottom:10px;"></p>
       <div id="modalNote" style="white-space:pre-wrap;font-size:0.92rem;margin-bottom:16px;"></div>
       <div class="btn-row">
@@ -829,7 +944,7 @@
     }
 
     // =========================================================
-    // 2. UI ヘルパー & 画面切り替え
+    // 2. UI ヘルパー & 画面切り替え & 日付抽出
     // =========================================================
     function showToast(msg) {
       const toast = document.getElementById("toast");
@@ -847,7 +962,6 @@
         b.classList.toggle("active", b.dataset.view === viewId);
       });
 
-      // 記録・編集画面を開いている間は左下のFABボタンを隠して入力欄の邪魔にならないようにする
       const fab = document.getElementById("fabAddBtn");
       fab.style.display = viewId === "view-edit" ? "none" : "flex";
 
@@ -860,6 +974,48 @@
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
+    }
+
+    function formatLocalDateYmd(dateObj) {
+      if (!(dateObj instanceof Date) || Number.isNaN(dateObj.getTime())) return "";
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function normalizeDateString(raw = "") {
+      const m = String(raw).match(/(20\d{2}|19\d{2})[-/.年](\d{1,2})[-/.月](\d{1,2})/);
+      if (!m) return "";
+      const year = m[1];
+      const month = String(Number(m[2])).padStart(2, "0");
+      const day = String(Number(m[3])).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    function extractDateFromFile(file) {
+      if (!file) return "";
+      const fromName = normalizeDateString(file.name || "");
+      if (fromName) return fromName;
+      if (typeof file.lastModified === "number" && file.lastModified > 0) {
+        return formatLocalDateYmd(new Date(file.lastModified));
+      }
+      return "";
+    }
+
+    let detectedPhotoDate = "";
+
+    function applyPhotoDate(ymd, { overwrite = false } = {}) {
+      if (!ymd) return;
+      detectedPhotoDate = ymd;
+      const dateInput = document.getElementById("visitedDateInput");
+      const hintEl = document.getElementById("photoDateHint");
+      if (overwrite || !dateInput.value) {
+        dateInput.value = ymd;
+        hintEl.textContent = `写真情報から「${ymd}」を仮入力しました（カレンダーから変更可）。`;
+      } else {
+        hintEl.textContent = `写真検出日：${ymd}（入力済みの日付を保持中）`;
+      }
     }
 
     // =========================================================
@@ -977,6 +1133,12 @@
     document.getElementById("paintingInput").addEventListener("change", (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
+
+      const photoDate = extractDateFromFile(file);
+      if (photoDate) {
+        applyPhotoDate(photoDate, { overwrite: false });
+      }
+
       const reader = new FileReader();
       reader.onload = (ev) => {
         loadImageToCanvas(ev.target.result, {
@@ -988,9 +1150,24 @@
           brightness: 100,
           contrast: 105,
         });
-        showToast("絵画写真を読み込みました。4辺のスライダーで額縁をカットできます");
+        showToast(
+          photoDate
+            ? `絵画写真を読み込みました（鑑賞日候補: ${photoDate}）`
+            : "絵画写真を読み込みました。4辺のスライダーで額縁をカットできます"
+        );
       };
       reader.readAsDataURL(file);
+    });
+
+    document.getElementById("reapplyPhotoDateBtn").addEventListener("click", () => {
+      const fileDate = extractDateFromFile(document.getElementById("paintingInput").files?.[0])
+        || extractDateFromFile(selectedCaptionFile)
+        || detectedPhotoDate;
+      if (!fileDate) {
+        return showToast("写真から日付を検出できませんでした。カレンダーから選択してください");
+      }
+      applyPhotoDate(fileDate, { overwrite: true });
+      showToast(`鑑賞日を ${fileDate} に仮入力しました`);
     });
 
     document.getElementById("autoCropFrameBtn").addEventListener("click", () => {
@@ -1067,17 +1244,27 @@
 
       let foundYear = "";
       let foundMedium = "";
-      let foundMuseum = "";
+      let foundExhibition = "";
+      let foundCollection = "";
       let foundArtist = "";
       let foundTitle = "";
+      let foundVisitedDate = "";
       const noteLines = [];
 
       const mediumKeywords = /(油彩|テンペラ|水彩|パステル|アクリル|フレスコ|版画|リトグラフ|銅版画|木版|素描|デッサン|画布|キャンバス|板絵|紙本|絹本|oil on canvas|tempera|watercolor)/i;
-      const museumKeywords = /(美術館|博物館|ギャラリー|ミュージアム|記念館|資料館|gallery|museum)/i;
+      const exhibitionKeywords = /(展$|展覧会|回顧展|企画展|特別展|ビエンナーレ|トリエンナーレ)/;
+      const collectionKeywords = /(美術館|博物館|ギャラリー|ミュージアム|記念館|資料館|コレクション|gallery|museum)/i;
 
       const remaining = [];
 
       for (const line of lines) {
+        if (!foundVisitedDate) {
+          const maybeDate = normalizeDateString(line);
+          if (maybeDate && /(鑑賞|会期|開催|入場|日)/.test(line)) {
+            foundVisitedDate = maybeDate;
+          }
+        }
+
         if (!foundYear && /(?:1[4-9]\d{2}|20\d{2})\s*年?(?:頃|頃\.?|ごろ)?(?:\s*[-–~〜]\s*(?:1[4-9]\d{2}|20\d{2})\s*年?)?$/.test(line)) {
           foundYear = line;
           continue;
@@ -1090,8 +1277,12 @@
           foundMedium = line;
           continue;
         }
-        if (!foundMuseum && museumKeywords.test(line) && line.length <= 45) {
-          foundMuseum = line;
+        if (!foundExhibition && exhibitionKeywords.test(line) && line.length <= 45) {
+          foundExhibition = line;
+          continue;
+        }
+        if (!foundCollection && collectionKeywords.test(line) && line.length <= 48) {
+          foundCollection = line;
           continue;
         }
         remaining.push(line);
@@ -1114,25 +1305,37 @@
         }
       }
 
-      const usedSet = new Set([foundTitle, foundArtist, foundYear, foundMedium, foundMuseum].filter(Boolean));
+      const usedSet = new Set([
+        foundTitle,
+        foundArtist,
+        foundYear,
+        foundMedium,
+        foundExhibition,
+        foundCollection,
+      ].filter(Boolean));
+
       for (const l of remaining) {
         if (!usedSet.has(l)) {
           noteLines.push(l);
         }
       }
 
+      const dateEl = document.getElementById("visitedDateInput");
       const titleEl = document.getElementById("titleInput");
       const artistEl = document.getElementById("artistInput");
       const yearEl = document.getElementById("yearInput");
+      const exhibitionEl = document.getElementById("exhibitionInput");
+      const collectionEl = document.getElementById("collectionInput");
       const mediumEl = document.getElementById("mediumInput");
-      const museumEl = document.getElementById("museumInput");
       const noteEl = document.getElementById("noteInput");
 
+      if (foundVisitedDate && !dateEl.value) dateEl.value = foundVisitedDate;
       if (foundTitle && !titleEl.value.trim()) titleEl.value = foundTitle;
       if (foundArtist && !artistEl.value.trim()) artistEl.value = foundArtist;
       if (foundYear && !yearEl.value.trim()) yearEl.value = foundYear;
+      if (foundExhibition && !exhibitionEl.value.trim()) exhibitionEl.value = foundExhibition;
+      if (foundCollection && !collectionEl.value.trim()) collectionEl.value = foundCollection;
       if (foundMedium && !mediumEl.value.trim()) mediumEl.value = foundMedium;
-      if (foundMuseum && !museumEl.value.trim()) museumEl.value = foundMuseum;
 
       const bodyText = noteLines.join("\n").trim();
       if (bodyText) {
@@ -1145,6 +1348,10 @@
     document.getElementById("captionPhotoInput").addEventListener("change", (e) => {
       selectedCaptionFile = e.target.files?.[0] || null;
       if (selectedCaptionFile) {
+        const capDate = extractDateFromFile(selectedCaptionFile);
+        if (capDate) {
+          applyPhotoDate(capDate, { overwrite: false });
+        }
         document.getElementById("ocrStatus").textContent =
           `選択中: ${selectedCaptionFile.name}（「OCR読込＆自動振り分け」を押してください）`;
       }
@@ -1179,7 +1386,15 @@
     });
 
     document.getElementById("cleanFieldsBtn").addEventListener("click", () => {
-      const ids = ["titleInput", "artistInput", "yearInput", "mediumInput", "museumInput", "noteInput"];
+      const ids = [
+        "titleInput",
+        "artistInput",
+        "yearInput",
+        "exhibitionInput",
+        "collectionInput",
+        "mediumInput",
+        "noteInput",
+      ];
       ids.forEach((id) => {
         const el = document.getElementById(id);
         el.value = cleanTextBlock(el.value);
@@ -1188,23 +1403,93 @@
     });
 
     // =========================================================
-    // 5. 作品データの保存・一覧表示・詳細モーダル
+    // 5. 作品データの保存・分類絞り込み・一覧表示・詳細モーダル
     // =========================================================
     let currentArtworks = [];
     let currentModalArtworkId = null;
+
+    const filterState = {
+      visitedDate: "",
+      exhibition: "",
+      artist: "",
+      collection: "",
+    };
+
+    function getItemExhibition(item) {
+      return (item.exhibition || "").trim();
+    }
+
+    function getItemCollection(item) {
+      return (item.collection || item.museum || "").trim();
+    }
+
+    function populateFilterDropdowns() {
+      const dateSelect = document.getElementById("filterDateSelect");
+      const exhibitionSelect = document.getElementById("filterExhibitionSelect");
+      const artistSelect = document.getElementById("filterArtistSelect");
+      const collectionSelect = document.getElementById("filterCollectionSelect");
+
+      const dates = [...new Set(currentArtworks.map((a) => (a.visitedDate || "").trim()).filter(Boolean))].sort().reverse();
+      const exhibitions = [...new Set(currentArtworks.map(getItemExhibition).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ja"));
+      const artists = [...new Set(currentArtworks.map((a) => (a.artist || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ja"));
+      const collections = [...new Set(currentArtworks.map(getItemCollection).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ja"));
+
+      const buildOptions = (defaultLabel, values, selectedVal) => {
+        const opts = [`<option value="">${escapeHtml(defaultLabel)}</option>`];
+        values.forEach((v) => {
+          const sel = v === selectedVal ? " selected" : "";
+          opts.push(`<option value="${escapeHtml(v)}"${sel}>${escapeHtml(v)}</option>`);
+        });
+        return opts.join("");
+      };
+
+      dateSelect.innerHTML = buildOptions("鑑賞日：すべて", dates, filterState.visitedDate);
+      exhibitionSelect.innerHTML = buildOptions("展示会名：すべて", exhibitions, filterState.exhibition);
+      artistSelect.innerHTML = buildOptions("画家名：すべて", artists, filterState.artist);
+      collectionSelect.innerHTML = buildOptions("所蔵：すべて", collections, filterState.collection);
+
+      const activeParts = [];
+      if (filterState.visitedDate) activeParts.push(`鑑賞日: ${filterState.visitedDate}`);
+      if (filterState.exhibition) activeParts.push(`展示会: ${filterState.exhibition}`);
+      if (filterState.artist) activeParts.push(`画家: ${filterState.artist}`);
+      if (filterState.collection) activeParts.push(`所蔵: ${filterState.collection}`);
+
+      const bar = document.getElementById("activeFilterBar");
+      const label = document.getElementById("activeFilterLabel");
+      if (activeParts.length > 0) {
+        label.textContent = `絞り込み：${activeParts.join(" / ")}`;
+        bar.classList.add("show");
+      } else {
+        bar.classList.remove("show");
+      }
+    }
+
+    function applyFilterPreset({ visitedDate, exhibition, artist, collection }) {
+      filterState.visitedDate = visitedDate ?? "";
+      filterState.exhibition = exhibition ?? "";
+      filterState.artist = artist ?? "";
+      filterState.collection = collection ?? "";
+      populateFilterDropdowns();
+      renderArtworksList(document.getElementById("searchInput").value);
+      switchView("view-list");
+    }
 
     function resetForm() {
       document.getElementById("editId").value = "";
       document.getElementById("paintingInput").value = "";
       document.getElementById("captionPhotoInput").value = "";
       selectedCaptionFile = null;
+      detectedPhotoDate = "";
+      document.getElementById("photoDateHint").textContent = "写真選択時に撮影日・ファイル名から仮入力します。";
       document.getElementById("ocrStatus").textContent =
         "解説パネル写真を選ぶと、文字起こしして各欄に自動振り分けします（手動修正も可能）。";
+      document.getElementById("visitedDateInput").value = "";
       document.getElementById("titleInput").value = "";
       document.getElementById("artistInput").value = "";
       document.getElementById("yearInput").value = "";
+      document.getElementById("exhibitionInput").value = "";
+      document.getElementById("collectionInput").value = "";
       document.getElementById("mediumInput").value = "";
-      document.getElementById("museumInput").value = "";
       document.getElementById("noteInput").value = "";
       loadImageToCanvas(null);
     }
@@ -1217,11 +1502,13 @@
     function openArtworkForEdit(artwork) {
       resetForm();
       document.getElementById("editId").value = artwork.id;
+      document.getElementById("visitedDateInput").value = artwork.visitedDate || "";
       document.getElementById("titleInput").value = artwork.title || "";
       document.getElementById("artistInput").value = artwork.artist || "";
       document.getElementById("yearInput").value = artwork.year || "";
+      document.getElementById("exhibitionInput").value = getItemExhibition(artwork);
+      document.getElementById("collectionInput").value = getItemCollection(artwork);
       document.getElementById("mediumInput").value = artwork.medium || "";
-      document.getElementById("museumInput").value = artwork.museum || "";
       document.getElementById("noteInput").value = artwork.note || "";
 
       loadImageToCanvas(artwork.imageData || null, artwork.adjustments || {});
@@ -1240,13 +1527,19 @@
         ? editCanvas.toDataURL("image/jpeg", 0.88)
         : (existing?.imageData || "");
 
+      const exhibitionVal = document.getElementById("exhibitionInput").value.trim();
+      const collectionVal = document.getElementById("collectionInput").value.trim();
+
       const record = {
         id: existingId || `art_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        visitedDate: document.getElementById("visitedDateInput").value.trim(),
         title,
         artist: document.getElementById("artistInput").value.trim(),
         year: document.getElementById("yearInput").value.trim(),
+        exhibition: exhibitionVal,
+        collection: collectionVal,
+        museum: collectionVal || exhibitionVal,
         medium: document.getElementById("mediumInput").value.trim(),
-        museum: document.getElementById("museumInput").value.trim(),
         note: document.getElementById("noteInput").value.trim(),
         imageData,
         adjustments: {
@@ -1271,13 +1564,33 @@
 
     function renderArtworksList(filterText = "") {
       const q = filterText.trim().toLowerCase();
-      const filtered = q
-        ? currentArtworks.filter((a) =>
-            [a.title, a.artist, a.year, a.medium, a.museum, a.note]
-              .filter(Boolean)
-              .some((v) => v.toLowerCase().includes(q))
-          )
-        : currentArtworks;
+      const filtered = currentArtworks.filter((a) => {
+        if (filterState.visitedDate && (a.visitedDate || "").trim() !== filterState.visitedDate) {
+          return false;
+        }
+        if (filterState.exhibition && getItemExhibition(a) !== filterState.exhibition) {
+          return false;
+        }
+        if (filterState.artist && (a.artist || "").trim() !== filterState.artist) {
+          return false;
+        }
+        if (filterState.collection && getItemCollection(a) !== filterState.collection) {
+          return false;
+        }
+        if (!q) return true;
+        return [
+          a.visitedDate,
+          a.title,
+          a.artist,
+          a.year,
+          getItemExhibition(a),
+          getItemCollection(a),
+          a.medium,
+          a.note,
+        ]
+          .filter(Boolean)
+          .some((v) => v.toLowerCase().includes(q));
+      });
 
       const listEl = document.getElementById("artworkList");
       const emptyEl = document.getElementById("emptyState");
@@ -1286,37 +1599,41 @@
         listEl.innerHTML = "";
         emptyEl.style.display = currentArtworks.length === 0 ? "block" : "none";
         if (currentArtworks.length > 0) {
-          listEl.innerHTML = `<p class="hint" style="grid-column:1/-1;">「${escapeHtml(filterText)}」に一致する作品はありません。</p>`;
+          listEl.innerHTML = `<p class="hint" style="grid-column:1/-1;">条件に一致する作品はありません。</p>`;
         }
         return;
       }
 
       emptyEl.style.display = "none";
       listEl.innerHTML = filtered
-        .map(
-          (a) => `
-          <article class="artwork-card" data-id="${escapeHtml(a.id)}">
-            <div class="artwork-thumb">
-              ${
-                a.imageData
-                  ? `<img src="${a.imageData}" alt="${escapeHtml(a.title)}" loading="lazy" />`
-                  : `<span class="hint">画像なし</span>`
-              }
-            </div>
-            <div class="artwork-body">
-              <div>
-                <h3 class="artwork-title">${escapeHtml(a.title)}</h3>
-                <div class="artwork-meta">
-                  ${escapeHtml(a.artist || "作者未記録")}${a.year ? `（${escapeHtml(a.year)}）` : ""}
+        .map((a) => {
+          const ex = getItemExhibition(a);
+          const col = getItemCollection(a);
+          return `
+            <article class="artwork-card" data-id="${escapeHtml(a.id)}">
+              <div class="artwork-thumb">
+                ${
+                  a.imageData
+                    ? `<img src="${a.imageData}" alt="${escapeHtml(a.title)}" loading="lazy" />`
+                    : `<span class="hint">画像なし</span>`
+                }
+              </div>
+              <div class="artwork-body">
+                <div>
+                  <h3 class="artwork-title">${escapeHtml(a.title)}</h3>
+                  <div class="artwork-meta">
+                    ${escapeHtml(a.artist || "画家未記録")}${a.year ? `（${escapeHtml(a.year)}）` : ""}
+                  </div>
+                </div>
+                <div class="badge-row">
+                  ${a.visitedDate ? `<span class="badge">${escapeHtml(a.visitedDate)}</span>` : ""}
+                  ${ex ? `<span class="badge">${escapeHtml(ex)}</span>` : ""}
+                  ${col ? `<span class="badge">${escapeHtml(col)}</span>` : ""}
                 </div>
               </div>
-              <div>
-                ${a.museum ? `<span class="badge">${escapeHtml(a.museum)}</span>` : ""}
-              </div>
-            </div>
-          </article>
-        `
-        )
+            </article>
+          `;
+        })
         .join("");
 
       listEl.querySelectorAll(".artwork-card").forEach((card) => {
@@ -1326,6 +1643,7 @@
 
     async function refreshArtworks() {
       currentArtworks = await getAllArtworks();
+      populateFilterDropdowns();
       renderArtworksList(document.getElementById("searchInput").value);
     }
 
@@ -1344,14 +1662,41 @@
         imgEl.style.display = "none";
       }
 
+      const chipsEl = document.getElementById("modalChips");
+      const chips = [];
+      if (art.visitedDate) {
+        chips.push(`<button type="button" class="filter-chip-btn" data-filter-type="visitedDate" data-filter-val="${escapeHtml(art.visitedDate)}">鑑賞日: ${escapeHtml(art.visitedDate)} ▸</button>`);
+      }
+      if (art.artist) {
+        chips.push(`<button type="button" class="filter-chip-btn" data-filter-type="artist" data-filter-val="${escapeHtml(art.artist)}">画家: ${escapeHtml(art.artist)} ▸</button>`);
+      }
+      const ex = getItemExhibition(art);
+      if (ex) {
+        chips.push(`<button type="button" class="filter-chip-btn" data-filter-type="exhibition" data-filter-val="${escapeHtml(ex)}">展示会: ${escapeHtml(ex)} ▸</button>`);
+      }
+      const col = getItemCollection(art);
+      if (col) {
+        chips.push(`<button type="button" class="filter-chip-btn" data-filter-type="collection" data-filter-val="${escapeHtml(col)}">所蔵: ${escapeHtml(col)} ▸</button>`);
+      }
+      chipsEl.innerHTML = chips.join("");
+
+      chipsEl.querySelectorAll(".filter-chip-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const type = btn.dataset.filterType;
+          const val = btn.dataset.filterVal;
+          detailModal.classList.remove("open");
+          applyFilterPreset({ [type]: val });
+          showToast(`「${val}」で絞り込みました`);
+        });
+      });
+
       const metaParts = [
-        art.artist ? `作者: ${art.artist}` : "",
         art.year ? `制作年: ${art.year}` : "",
         art.medium ? `画材: ${art.medium}` : "",
-        art.museum ? `美術館: ${art.museum}` : "",
       ].filter(Boolean);
 
-      document.getElementById("modalMeta").textContent = metaParts.join(" / ") || "詳細情報なし";
+      document.getElementById("modalMeta").textContent =
+        metaParts.join(" / ") || (chips.length > 0 ? "分類タグをタップすると同じ分類の絵画を一覧表示します" : "詳細情報なし");
       document.getElementById("modalNote").textContent = art.note || "（解説・メモはありません）";
       detailModal.classList.add("open");
     }
@@ -1385,7 +1730,7 @@
     function buildBackupPayload(artworks) {
       return {
         app: "ArtCurator",
-        version: 2,
+        version: 3,
         exportedAt: new Date().toISOString(),
         artworks,
       };
@@ -1581,7 +1926,7 @@
     });
 
     // =========================================================
-    // 8. ナビゲーション・検索・初期起動
+    // 8. ナビゲーション・フィルター・検索・初期起動
     // =========================================================
     document.getElementById("headerHomeBtn").addEventListener("click", () => {
       switchView("view-list");
@@ -1613,6 +1958,35 @@
     document.getElementById("clearSearchBtn").addEventListener("click", () => {
       document.getElementById("searchInput").value = "";
       renderArtworksList("");
+    });
+
+    document.getElementById("filterDateSelect").addEventListener("change", (e) => {
+      filterState.visitedDate = e.target.value;
+      populateFilterDropdowns();
+      renderArtworksList(document.getElementById("searchInput").value);
+    });
+
+    document.getElementById("filterExhibitionSelect").addEventListener("change", (e) => {
+      filterState.exhibition = e.target.value;
+      populateFilterDropdowns();
+      renderArtworksList(document.getElementById("searchInput").value);
+    });
+
+    document.getElementById("filterArtistSelect").addEventListener("change", (e) => {
+      filterState.artist = e.target.value;
+      populateFilterDropdowns();
+      renderArtworksList(document.getElementById("searchInput").value);
+    });
+
+    document.getElementById("filterCollectionSelect").addEventListener("change", (e) => {
+      filterState.collection = e.target.value;
+      populateFilterDropdowns();
+      renderArtworksList(document.getElementById("searchInput").value);
+    });
+
+    document.getElementById("resetFiltersBtn").addEventListener("click", () => {
+      applyFilterPreset({});
+      showToast("絞り込みを解除しました");
     });
 
     (async function init() {
